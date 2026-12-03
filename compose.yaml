@@ -47,8 +47,10 @@ services:
       PORT: 4173
       HOSTNAME: 0.0.0.0
       DATABASE_URL: *database-url
-      APP_URL: ${APP_URL:-http://localhost:${APP_PORT:-4173}}
-      BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:${APP_PORT:-4173}}
+      # A origem do Compose segue APP_PORT (o .env local pode usar outra porta para dev).
+      # O callback correspondente precisa existir no app do Discord.
+      APP_URL: http://localhost:${APP_PORT:-4173}
+      BETTER_AUTH_URL: http://localhost:${APP_PORT:-4173}
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-}
       DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
       DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}

@@ -40,8 +40,10 @@ O Compose:
 
 O app repassa as variáveis `DISCORD_*` (incluindo `DISCORD_MANAGER_ROLE_IDS` e
 `DISCORD_ADMIN_ROLE_IDS`) e `DEMO_SEED_ENABLED`. Sem credenciais do Discord o login
-fica desabilitado e o catálogo segue público. `APP_URL`/`BETTER_AUTH_URL` padrão
-acompanham `APP_PORT`; defina-os para usar outro domínio/origem.
+fica desabilitado e o catálogo segue público. No Compose, a origem é fixada em
+`http://localhost:${APP_PORT:-4173}` (independente do `APP_URL` do `.env` de dev);
+registre o callback dessa origem no Discord. Para um domínio público, use um
+override de Compose que ajuste `APP_URL`/`BETTER_AUTH_URL`.
 
 Para acessar o PostgreSQL com ferramentas **no mesmo host**, acrescente o override
 de loopback: `docker compose -f compose.yaml -f compose.host-db.yaml up --build`.
