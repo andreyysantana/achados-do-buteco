@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="Ilustração de teclado">
+  <rect width="800" height="600" fill="#F2F0EA"/>
+  <rect x="110" y="160" width="580" height="280" rx="20" fill="none" stroke="#141412" stroke-width="8"/>
+  <g fill="none" stroke="#141412" stroke-width="5">
+    <rect x="146" y="196" width="64" height="46" rx="6"/><rect x="224" y="196" width="64" height="46" rx="6"/><rect x="302" y="196" width="64" height="46" rx="6"/><rect x="380" y="196" width="64" height="46" rx="6"/><rect x="458" y="196" width="64" height="46" rx="6"/><rect x="536" y="196" width="64" height="46" rx="6"/><rect x="614" y="196" width="42" height="46" rx="6"/>
+    <rect x="146" y="256" width="90" height="46" rx="6"/><rect x="250" y="256" width="64" height="46" rx="6"/><rect x="328" y="256" width="64" height="46" rx="6"/><rect x="406" y="256" width="64" height="46" rx="6"/><rect x="484" y="256" width="64" height="46" rx="6"/><rect x="562" y="256" width="94" height="46" rx="6"/>
+    <rect x="146" y="316" width="120" height="46" rx="6"/><rect x="280" y="316" width="64" height="46" rx="6"/><rect x="358" y="316" width="64" height="46" rx="6"/><rect x="436" y="316" width="64" height="46" rx="6"/><rect x="514" y="316" width="142" height="46" rx="6"/>
+    <rect x="290" y="376" width="220" height="40" rx="6"/>
+  </g>
+  <rect x="146" y="316" width="120" height="46" rx="6" fill="#FF4D1C" opacity="0.85"/>
+  <text x="60" y="560" font-family="Arial, Helvetica, sans-serif" font-size="22" letter-spacing="4" fill="#6B6960">TECLADO · DEMONSTRAÇÃO</text>
+</svg>

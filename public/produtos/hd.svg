@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="Ilustração de HD externo">
+  <rect width="800" height="600" fill="#F2F0EA"/>
+  <g fill="none" stroke="#141412" stroke-width="8" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="180" y="200" width="440" height="220" rx="20"/>
+    <circle cx="300" cy="310" r="52"/>
+    <path d="M300 310l38-26"/>
+    <path d="M500 270h80M500 310h80M500 350h52"/>
+    <path d="M180 260h440"/>
+  </g>
+  <circle cx="300" cy="310" r="10" fill="#FF4D1C"/>
+  <text x="60" y="560" font-family="Arial, Helvetica, sans-serif" font-size="22" letter-spacing="4" fill="#6B6960">HD EXTERNO · DEMONSTRAÇÃO</text>
+</svg>

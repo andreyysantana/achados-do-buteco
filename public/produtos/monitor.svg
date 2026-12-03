@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="Ilustração de monitor">
+  <rect width="800" height="600" fill="#F2F0EA"/>
+  <g fill="none" stroke="#141412" stroke-width="8" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="170" y="120" width="460" height="310" rx="12"/>
+    <path d="M400 430v62"/>
+    <path d="M296 492h208"/>
+  </g>
+  <rect x="196" y="146" width="408" height="22" fill="#FF4D1C"/>
+  <text x="60" y="560" font-family="Arial, Helvetica, sans-serif" font-size="22" letter-spacing="4" fill="#6B6960">MONITOR · DEMONSTRAÇÃO</text>
+</svg>

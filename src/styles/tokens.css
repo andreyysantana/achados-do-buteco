@@ -1,0 +1,147 @@
+/*
+ * Achados do Buteco - tokens de design
+ * Porte fiel do PR #49 (Roboteco) + bridge do painel + tokens de produto.
+ * Este e o unico arquivo onde cores hexadecimais podem existir.
+ * O tema e controlado por data-theme="light" | "dark" no <html>.
+ * Sem atributo, segue o sistema; escuro e o padrao.
+ */
+
+:root {
+  color-scheme: dark;
+
+  /* Superficies e bordas */
+  --bg-base: light-dark(#fafafa, #09090b);
+  --bg-surface: light-dark(#ffffff, #111113);
+  --bg-raised: light-dark(#f4f4f5, #18181b);
+  --bg-hover: light-dark(#efeff1, #1f1f23);
+  --bg-inset: light-dark(#f4f4f5, #0c0c0e);
+  --border-default: light-dark(#e4e4e7, #232327);
+  --border-strong: light-dark(#d4d4d8, #34343a);
+
+  /* Texto */
+  --text-default: light-dark(#09090b, #fafafa);
+  --text-muted: light-dark(#52525b, #a1a1aa);
+  --text-subtle: light-dark(#6b6b74, #8b8b94);
+
+  /* Acao neutra */
+  --action-primary: light-dark(#18181b, #fafafa);
+  --action-primary-hover: light-dark(#27272a, #e4e4e7);
+  --action-on-primary: light-dark(#fafafa, #09090b);
+
+  /* Marca (laranja pontual) */
+  --brand-orange: #fe8b01;
+  --brand-orange-text: light-dark(#c2410c, #ff9a1f);
+  --brand-orange-subtle: light-dark(#fff4e6, #2a1a08);
+  --brand-wordmark: light-dark(#22160e, #fff1dc);
+  --brand-wordmark-accent: light-dark(#c2410c, var(--brand-orange));
+
+  /* Foco */
+  --focus-ring: light-dark(#e07000, #fe8b01);
+
+  /* Estados */
+  --status-success: light-dark(#15803d, #4ade80);
+  --status-success-subtle: light-dark(#ecfdf3, #0d2417);
+  --status-warning: light-dark(#854d0e, #facc15);
+  --status-warning-subtle: light-dark(#fefae8, #2a2306);
+  --status-danger: light-dark(#b91c1c, #f87171);
+  --status-danger-subtle: light-dark(#fef2f2, #2e1111);
+  --status-info: light-dark(#1d4ed8, #60a5fa);
+  --status-info-subtle: light-dark(#eff6ff, #0e1c2f);
+
+  /* Grafico de historico */
+  --chart-highlight: light-dark(#e07000, #fe8b01);
+  --chart-context: light-dark(#a1a1aa, #52525b);
+  --chart-context-soft: light-dark(#e4e4e7, #2e2e33);
+  --chart-series-2: light-dark(#2563eb, #60a5fa);
+  --chart-series-3: light-dark(#0f766e, #2dd4bf);
+  --chart-grid: light-dark(#f0f0f2, #1c1c20);
+  --chart-axis: light-dark(#6b6b74, #8b8b94);
+
+  /* Produto (derivados) */
+  --price: var(--text-default);
+  --price-old: var(--text-subtle);
+  --affiliate: var(--brand-orange-text);
+  --focus-width: 2px;
+  --focus-offset: 2px;
+
+  /* Sombra e elevacao */
+  --shadow-none: none;
+  --shadow-raised: 0 1px 2px light-dark(rgb(0 0 0 / 0.06), rgb(0 0 0 / 0.06));
+  --shadow-toast: 0 8px 24px light-dark(rgb(0 0 0 / 0.12), rgb(0 0 0 / 0.24));
+  --shadow-dialog: 0 16px 48px light-dark(rgb(0 0 0 / 0.16), rgb(0 0 0 / 0.32));
+  --overlay-backdrop: light-dark(rgb(0 0 0 / 0.32), rgb(0 0 0 / 0.55));
+
+  /* Raio */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-full: 9999px;
+
+  /* Espacamento (grid 4px) */
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --space-40: 40px;
+  --space-48: 48px;
+  --space-64: 64px;
+
+  /* Tipografia */
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* Camadas */
+  --z-header: 30;
+  --z-drawer: 40;
+  --z-overlay: 50;
+  --z-toast: 60;
+}
+
+/* Tema explicito. light-dark() resolve pela propriedade color-scheme. */
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    color-scheme: light;
+  }
+}
+
+/* Bridge: nomes curtos do painel (#49) -> tokens canonicos */
+:root {
+  --bg: var(--bg-base);
+  --side: var(--bg-base);
+  --surface: var(--bg-surface);
+  --surface-2: var(--bg-hover);
+  --surface-3: var(--bg-raised);
+  --text: var(--text-default);
+  --text-2: var(--text-muted);
+  --text-3: var(--text-subtle);
+  --line: var(--border-default);
+  --line-2: var(--border-strong);
+  --accent: var(--focus-ring);
+  --accent-soft: var(--brand-orange-subtle);
+  --green: var(--status-success);
+  --green-soft: var(--status-success-subtle);
+  --amber: var(--status-warning);
+  --amber-soft: var(--status-warning-subtle);
+  --red: var(--status-danger);
+  --red-soft: var(--status-danger-subtle);
+  --blue: var(--status-info);
+  --blue-soft: var(--status-info-subtle);
+  --r: var(--radius-lg);
+  --r-md: var(--radius-md);
+  --r-sm: var(--radius-sm);
+  --sans: var(--font-sans);
+  --mono: var(--font-mono);
+}

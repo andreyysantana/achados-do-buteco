@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="Ilustração de SSD NVMe">
+  <rect width="800" height="600" fill="#F2F0EA"/>
+  <g fill="none" stroke="#141412" stroke-width="8" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="190" y="230" width="420" height="180" rx="16"/>
+    <path d="M190 290h420"/>
+    <path d="M610 300h60v40h-60"/>
+    <path d="M250 340h180M250 372h120"/>
+  </g>
+  <rect x="190" y="230" width="420" height="60" rx="16" fill="#FF4D1C" opacity="0.85"/>
+  <text x="60" y="560" font-family="Arial, Helvetica, sans-serif" font-size="22" letter-spacing="4" fill="#6B6960">SSD NVMe · DEMONSTRAÇÃO</text>
+</svg>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="Ilustração de notebook">
+  <rect width="800" height="600" fill="#F2F0EA"/>
+  <g fill="none" stroke="#141412" stroke-width="8" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M214 150h372l64 250H150z"/>
+    <path d="M150 400h500l30 60H120z"/>
+    <path d="M250 430h260"/>
+  </g>
+  <path d="M236 176h328l44 190H192z" fill="#FF4D1C" opacity="0.12"/>
+  <text x="60" y="560" font-family="Arial, Helvetica, sans-serif" font-size="22" letter-spacing="4" fill="#6B6960">NOTEBOOK · DEMONSTRAÇÃO</text>
+</svg>

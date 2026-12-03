@@ -1,0 +1,70 @@
+x-database-url: &database-url "postgresql://${POSTGRES_USER:-achados}:${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no ambiente ou no .env}@db:5432/${POSTGRES_DB:-achados}"
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-achados}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no ambiente ou no .env}
+      POSTGRES_DB: ${POSTGRES_DB:-achados}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"',
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: tools
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: *database-url
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runner
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      NODE_ENV: production
+      PORT: 4173
+      HOSTNAME: 0.0.0.0
+      DATABASE_URL: *database-url
+      APP_URL: ${APP_URL:-http://localhost:${APP_PORT:-4173}}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:${APP_PORT:-4173}}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-}
+      DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
+      DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}
+      DISCORD_GUILD_ID: ${DISCORD_GUILD_ID:-}
+      DISCORD_MANAGER_ROLE_IDS: ${DISCORD_MANAGER_ROLE_IDS:-}
+      DISCORD_ADMIN_ROLE_IDS: ${DISCORD_ADMIN_ROLE_IDS:-}
+      DISCORD_MOD_ROLE_IDS: ${DISCORD_MOD_ROLE_IDS:-}
+      DISCORD_INVITE_URL: ${DISCORD_INVITE_URL:-https://discord.gg/buteco-dos-devs}
+      MEMBERSHIP_TTL_SECONDS: ${MEMBERSHIP_TTL_SECONDS:-300}
+      APP_TIMEZONE: ${APP_TIMEZONE:-America/Sao_Paulo}
+      ENABLE_CLICK_METRICS: ${ENABLE_CLICK_METRICS:-false}
+      DEMO_SEED_ENABLED: ${DEMO_SEED_ENABLED:-false}
+      RATE_LIMIT_TRUST_PROXY: ${RATE_LIMIT_TRUST_PROXY:-false}
+    ports:
+      # Publica apenas em loopback por padrão (uso local seguro).
+      - "127.0.0.1:${APP_PORT:-4173}:4173"
+
+volumes:
+  db-data:
