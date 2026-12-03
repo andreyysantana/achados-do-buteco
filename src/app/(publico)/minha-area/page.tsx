@@ -55,14 +55,17 @@ export default async function MinhaAreaPage() {
             <span className="t-caption subtle">membro do Buteco dos Devs</span>
           </span>
         </div>
-        <Sair className="btn btn-fantasma btn-sm" />
+        <Sair
+          className="btn btn-secundario btn-sm"
+          style={{ marginLeft: "auto" }}
+          icone
+        />
         {podeModerar ? (
           <BotaoLink
             href="/admin"
             variante="secundario"
             tamanho="sm"
             icone="controle"
-            style={{ marginLeft: "auto" }}
           >
             Moderação
           </BotaoLink>

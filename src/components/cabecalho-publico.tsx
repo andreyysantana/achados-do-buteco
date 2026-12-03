@@ -105,14 +105,21 @@ export function CabecalhoPublico({
           </span>
 
           {logado ? (
-            <Link
-              href="/minha-area"
-              className="btn btn-secundario btn-sm desktop-apenas"
-              aria-label={`Minha área de ${nome ?? "membro"}`}
-            >
-              <AvatarUsuario nome={nome} imagem={imagem} tamanho={24} />
-              Minha área
-            </Link>
+            <>
+              <Link
+                href="/minha-area"
+                className="btn btn-secundario btn-sm desktop-apenas"
+                aria-label={`Minha área de ${nome ?? "membro"}`}
+              >
+                <AvatarUsuario nome={nome} imagem={imagem} tamanho={24} />
+                Minha área
+              </Link>
+              <Sair
+                className="btn btn-secundario btn-sm"
+                containerClassName="desktop-apenas"
+                icone
+              />
+            </>
           ) : (
             <Link href="/entrar" className="btn btn-secundario btn-sm desktop-apenas">
               Entrar
@@ -158,7 +165,11 @@ export function CabecalhoPublico({
                 <AvatarUsuario nome={nome} imagem={imagem} tamanho={22} />
                 Minha área
               </Link>
-              <Sair className="nav-link" />
+              <Sair
+                className="btn btn-secundario btn-bloco"
+                containerClassName="sair-bloco"
+                icone
+              />
             </>
           ) : (
             <Link href="/entrar" className="nav-link">

@@ -1,17 +1,21 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState, useTransition, type CSSProperties } from "react";
 
 import { Icone } from "./icones";
 
 export function Sair({
   className = "btn btn-secundario btn-sm",
+  containerClassName,
+  style,
   rotulo = "Sair",
   rotuloAcessivel = "Sair da conta",
   icone = false,
 }: {
   className?: string;
+  containerClassName?: string;
+  style?: CSSProperties;
   rotulo?: string;
   rotuloAcessivel?: string;
   icone?: boolean;
@@ -47,7 +51,7 @@ export function Sair({
   }
 
   return (
-    <div>
+    <div className={containerClassName ? `sair ${containerClassName}` : "sair"} style={style}>
       <button
         type="button"
         className={className}
