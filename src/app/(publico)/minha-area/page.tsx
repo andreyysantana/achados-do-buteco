@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { Icone } from "@/components/icones";
+import { Sair } from "@/components/sair";
 import { BotaoLink, EstadoAcesso, Selo } from "@/components/ui";
 import { tentar } from "@/lib/acesso";
 import { iniciais, plural } from "@/lib/formato";
@@ -54,6 +55,7 @@ export default async function MinhaAreaPage() {
             <span className="t-caption subtle">membro do Buteco dos Devs</span>
           </span>
         </div>
+        <Sair className="btn btn-fantasma btn-sm" />
         {podeModerar ? (
           <BotaoLink
             href="/admin"

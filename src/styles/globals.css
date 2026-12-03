@@ -348,6 +348,15 @@ textarea {
   color: var(--text-default);
 }
 
+button.nav-link {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
 .nav-link[aria-current="page"] {
   color: var(--text-default);
   background: var(--bg-raised);

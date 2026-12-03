@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { AlternarTema } from "./alternar-tema";
 import { Icone } from "./icones";
+import { Sair } from "./sair";
 import { iniciais } from "@/lib/formato";
 
 const links = [
@@ -152,10 +153,13 @@ export function CabecalhoPublico({
             Privacidade
           </Link>
           {logado ? (
-            <Link href="/minha-area" className="nav-link">
-              <AvatarUsuario nome={nome} imagem={imagem} tamanho={22} />
-              Minha área
-            </Link>
+            <>
+              <Link href="/minha-area" className="nav-link">
+                <AvatarUsuario nome={nome} imagem={imagem} tamanho={22} />
+                Minha área
+              </Link>
+              <Sair className="nav-link" />
+            </>
           ) : (
             <Link href="/entrar" className="nav-link">
               Entrar
