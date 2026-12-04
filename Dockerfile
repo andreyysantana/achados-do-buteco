@@ -22,6 +22,13 @@ COPY --chown=node:node scripts/seed-demo.ts ./scripts/seed-demo.ts
 USER node
 CMD ["pnpm", "db:migrate"]
 
+FROM deps AS worker
+COPY --chown=node:node tsconfig.json ./
+COPY --chown=node:node src ./src
+COPY --chown=node:node scripts/coletar-precos.ts ./scripts/coletar-precos.ts
+USER node
+CMD ["node", "--conditions=react-server", "--import", "tsx", "scripts/coletar-precos.ts", "--continuo"]
+
 FROM node:22-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production

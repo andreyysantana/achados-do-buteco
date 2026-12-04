@@ -68,5 +68,21 @@ services:
       # Publica apenas em loopback por padrão (uso local seguro).
       - "127.0.0.1:${APP_PORT:-4173}:4173"
 
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: worker
+    restart: unless-stopped
+    init: true
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: *database-url
+      PRECOS_INTERVALO_MINUTOS: ${PRECOS_INTERVALO_MINUTOS:-720}
+      PRECOS_CONCORRENCIA: ${PRECOS_CONCORRENCIA:-2}
+
 volumes:
   db-data:

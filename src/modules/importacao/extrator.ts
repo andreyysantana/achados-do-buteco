@@ -1,7 +1,7 @@
 import "server-only";
 import { load } from "cheerio";
 import { falha, inteiroPositivo } from "../contratos";
-import { chaveSpec, extracaoV1, textoEditorial } from "./contratos";
+import { chaveSpec, extracaoV1, parcelasExplicitas, textoEditorial } from "./contratos";
 
 type No = Record<string, unknown>;
 const objeto = (v: unknown): No | undefined => v && typeof v === "object" && !Array.isArray(v) ? v as No : undefined;
@@ -29,6 +29,7 @@ type Contexto = {
   resolverUrl: (referencia: string) => string;
   sku?: string;
   vendedor?: string;
+  exigirUrlAnuncio?: boolean;
 };
 
 function corresponde(valor: unknown, ctx: Contexto) {
@@ -115,20 +116,32 @@ export function extrairPagina(html: string, ctx: Contexto) {
     (no === elegiveis[0] || (no.url != null && !corresponde(no.url, ctx)) ||
       (ctx.vendedor !== undefined && vendedores(no) !== undefined && vendedores(no) !== ctx.vendedor)))) ? elegiveis[0] : undefined;
   let oferta;
-  if (selecionada) {
+  if (selecionada && (!ctx.exigirUrlAnuncio || corresponde(selecionada.url, ctx) || corresponde(produto?.url, ctx))) {
     const moeda = typeof selecionada.priceCurrency === "string" ? selecionada.priceCurrency.trim().toUpperCase() : undefined;
     const valor = moeda === "BRL" ? centavos(selecionada.price) : undefined;
     const disponibilidade = termo(selecionada.availability);
     // Um meio de pagamento aceito pela loja não prova a condição do preço.
-    const especificacao = objeto(selecionada.priceSpecification);
-    const pagamento = valor !== undefined && especificacao?.priceCurrency === "BRL" &&
-      centavos(especificacao.price) === valor ? termo(especificacao.name) : undefined;
+    const especificacoes = lista(selecionada.priceSpecification).map(objeto).filter((v): v is No => v !== undefined);
+    const nomes = ["Pix", "Boleto", "Cash", "CashPayment", "À vista"];
+    const pagamento = valor === undefined ? undefined : unico(especificacoes
+      .filter((e) => e.priceCurrency === "BRL" && e.numberOfInstallments == null && centavos(e.price) === valor && nomes.includes(termo(e.name) ?? ""))
+      .map((e) => termo(e.name)));
     const condicao = pagamento === "Pix" ? "pix" : pagamento === "Boleto" ? "boleto" :
-      pagamento === "Cash" || pagamento === "CashPayment" ? "dinheiro" : undefined;
+      pagamento === "Cash" || pagamento === "CashPayment" ? "dinheiro" : pagamento === "À vista" ? "a-vista" : undefined;
+    let max = 0;
+    let valores = new Set<number>();
+    for (const e of especificacoes) {
+      if (!pagamento || e.name !== `Parcela ${pagamento}` || e.priceCurrency !== "BRL") continue;
+      const plano = parcelasExplicitas.safeParse({ max: e.numberOfInstallments, installmentCents: centavos(e.price) });
+      if (!plano.success || plano.data.max < max) continue;
+      if (plano.data.max > max) { max = plano.data.max; valores = new Set(); }
+      valores.add(plano.data.installmentCents);
+    }
     oferta = { ...(valor && { preco: { moeda: "BRL", centavos: valor } }),
       disponibilidade: disponibilidade === "InStock" ? "in_stock" :
         disponibilidade === "OutOfStock" || disponibilidade === "SoldOut" ? "out_of_stock" : "unknown",
-      ...(vendedores(selecionada) && { vendedor: vendedores(selecionada) }), ...(condicao && { condicao }) };
+      ...(vendedores(selecionada) && { vendedor: vendedores(selecionada) }), ...(condicao && { condicao }),
+      ...(valores.size === 1 && { parcelas: { max, installmentCents: [...valores][0] } }) };
   }
   if (!titulo && !descricao && !sku && !Object.keys(specs).length &&
     (!oferta || (!oferta.preco && oferta.disponibilidade === "unknown" && !oferta.vendedor && !oferta.condicao))) {

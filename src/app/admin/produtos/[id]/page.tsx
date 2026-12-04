@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { ProdutoForm, type ProdutoEdicao } from "@/components/admin/produto-form";
+import { ProdutoForm } from "@/components/admin/produto-form";
 import { EstadoAcesso, EstadoErro } from "@/components/ui";
 import { tentar } from "@/lib/acesso";
 import { adminProduto } from "@/modules/moderacao";
@@ -40,18 +40,6 @@ export default async function AdminProdutoPage({ params }: { params: Params }) {
   }
 
   const dados = resultado.data;
-  const produto: ProdutoEdicao = {
-    id: dados.id,
-    versao: dados.versao,
-    estado: dados.estado === "publicado" ? "publicado" : "rascunho",
-    categoriaId: dados.categoriaId,
-    titulo: dados.titulo,
-    slug: dados.slug,
-    recomendacao: dados.recomendacao,
-    imagemUrl: dados.imagemUrl,
-    licencaImagem: dados.licencaImagem,
-    variantes: dados.variantes,
-  };
 
   return (
     <main id="conteudo-admin">
@@ -62,7 +50,7 @@ export default async function AdminProdutoPage({ params }: { params: Params }) {
       </nav>
       <h1 className="t-display">Editar produto</h1>
       <div className="mt-24">
-        <ProdutoForm categorias={dados.categorias} produto={produto} />
+        <ProdutoForm categorias={dados.categorias} produto={dados} />
       </div>
     </main>
   );

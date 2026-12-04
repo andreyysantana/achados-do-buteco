@@ -80,21 +80,7 @@ export default async function AdminOfertaPage({ params }: { params: Params }) {
       <OfertaVersaoProvider versaoInicial={oferta.versao}>
         <div className="cols mt-24">
           <div className="pilha" style={{ gap: "var(--space-24)" }}>
-            <OfertaForm
-            lojas={lojas}
-            variantes={variantes}
-            oferta={{
-              id: oferta.id,
-              versao: oferta.versao,
-              estado: oferta.estado,
-              varianteId: oferta.varianteId,
-              lojaId: oferta.lojaId,
-              anuncioRef: oferta.anuncioRef,
-              vendedorRef: oferta.vendedorRef,
-              urlAfiliada: oferta.urlAfiliada,
-              rotuloAfiliado: oferta.rotuloAfiliado,
-            }}
-          />
+            <OfertaForm lojas={lojas} variantes={variantes} oferta={oferta} />
 
           <section className="form-card" aria-labelledby="titulo-observacoes">
             <h2 id="titulo-observacoes" className="t-heading">

@@ -4,16 +4,51 @@ import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "../../db";
 import { favorites, offerReports, offers, productSuggestions, products } from "../../db/schema";
-import { falha, resultado, texto, urlHttps, uuid, validar } from "../contratos";
+import { falha, paginaValida, resultado, texto, urlHttps, uuid, validar } from "../contratos";
 import { exigirMembro, validarOrigemMutacao } from "../identidade";
 import { avisoPendente } from "../moderacao/revisao";
 import { contextoOferta } from "../ofertas";
 import { ofertaVisivel } from "../precos";
 import { limitar } from "../seguranca/rate-limit";
+import { alertasDaConta, alterarAlerta, entradaAlerta, entradaEditarAlerta, entradaNovoAlerta, gravarAlerta } from "./alertas";
 
 const favorito = z.strictObject({ produtoId: uuid, salvo: z.boolean() });
 const sugestao = z.strictObject({ descricao: texto(), url: urlHttps.optional() });
 const aviso = z.strictObject({ ofertaId: uuid, motivo: texto() });
+const filtroAlertas = z.strictObject({ pagina: paginaValida });
+
+export async function criarAlertaPreco(input: z.input<typeof entradaNovoAlerta>) {
+  return resultado(async () => {
+    await validarOrigemMutacao();
+    const { id } = await exigirMembro();
+    const args = validar(entradaNovoAlerta, input);
+    return db.transaction((tx) => gravarAlerta(tx, id, args));
+  });
+}
+
+async function mutarAlerta(input: unknown, acao: "editar" | "cancelar" | "ler") {
+  return resultado(async () => {
+    await validarOrigemMutacao();
+    const { id } = await exigirMembro();
+    if (acao === "editar") {
+      const { alertaId, alvoCentavos } = validar(entradaEditarAlerta, input);
+      return db.transaction((tx) => alterarAlerta(tx, id, alertaId, { alvoCentavos }));
+    }
+    const { alertaId } = validar(entradaAlerta, input);
+    return db.transaction((tx) => alterarAlerta(tx, id, alertaId, acao));
+  });
+}
+
+export async function editarAlertaPreco(input: z.input<typeof entradaEditarAlerta>) { return mutarAlerta(input, "editar"); }
+export async function cancelarAlertaPreco(input: z.input<typeof entradaAlerta>) { return mutarAlerta(input, "cancelar"); }
+export async function marcarAlertaPrecoLido(input: z.input<typeof entradaAlerta>) { return mutarAlerta(input, "ler"); }
+export async function listarAlertasPreco(input: z.input<typeof filtroAlertas> = {}) {
+  return resultado(async () => {
+    const { id } = await exigirMembro();
+    const { pagina } = validar(filtroAlertas, input);
+    return db.transaction((tx) => alertasDaConta(tx, id, pagina), { accessMode: "read only", isolationLevel: "repeatable read" });
+  });
+}
 
 export async function definirFavorito(input: z.input<typeof favorito>) {
   return resultado(async () => {

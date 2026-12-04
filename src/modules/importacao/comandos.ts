@@ -118,7 +118,7 @@ export async function importarRascunho(args: z.output<typeof entradaImportacao>,
       const { sku, oferta } = candidato.fatos;
       const produto = await gravarProduto(tx, validar(editarProduto, {
         categoriaId: categoria.id, titulo, slug: `${slugificar(titulo).slice(0, 82).replace(/-$/, "") || "importado"}-${job.id}`,
-        recomendacao: recomendacaoPendente, estado: "rascunho", variantes: [{ nome: sku && sku.length <= 160 ? sku : "Variante a confirmar", atributos: {} }],
+        recomendacao: recomendacaoPendente, estado: "rascunho", variantes: [{ nome: sku && sku.length <= 160 ? sku : "Variante a confirmar", atributos: sku ? { sku } : {} }],
         ...projetarRascunho(candidato),
       }), { id: job.id });
 

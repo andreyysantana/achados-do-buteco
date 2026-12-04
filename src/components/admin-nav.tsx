@@ -8,6 +8,7 @@ import { Icone, type NomeIcone } from "./icones";
 const itens: Array<{ href: string; rotulo: string; icone: NomeIcone }> = [
   { href: "/admin", rotulo: "Visão geral", icone: "grafico" },
   { href: "/admin/produtos", rotulo: "Produtos", icone: "caixa" },
+  { href: "/admin/importar", rotulo: "Importar", icone: "brilho" },
   { href: "/admin/ofertas", rotulo: "Ofertas", icone: "loja" },
   { href: "/admin/guias", rotulo: "Guias", icone: "editar" },
   { href: "/admin/revisao", rotulo: "Revisão", icone: "alerta" },

@@ -112,6 +112,14 @@ Todo o modelo de dados do documento de estrutura esta em `src/db/schema.ts`
 relacoes guia-produto, favoritos, sugestoes, avisos, eventos de moderacao, contagem
 de cliques) alem das tabelas do Better Auth.
 
+## Coleta de preços
+
+O Compose inicia `worker` após `migrate`, sem porta publicada. Ele coleta na inicialização e espera `PRECOS_INTERVALO_MINUTOS` (padrão `720`) após cada rodada; `PRECOS_CONCORRENCIA` (padrão `2`) limita o total, com uma coleta por loja por vez. Para operar: `docker compose up -d --build worker`, `docker compose logs -f worker`, `docker compose stop worker`. Uma rodada avulsa usa `pnpm precos:coletar` com `DATABASE_URL` apontando para o banco migrado.
+
+Habilite só fontes autorizadas a coletar, armazenar e exibir. Em `stores.price_policy.fontes`, acrescente à fonte de referência, por exemplo, `"coleta":{"hosts":["loja.example"],"urlTemplate":"https://loja.example/p/{listing_id}"}`. O host também precisa constar em `url_rules.allowedHosts`; cadência e frescor seguem a política da fonte. Cadastre o SKU confirmado em `product_variants.attributes.sku`, o ID do anúncio em `offers.listing_id` e o vendedor conforme evidência da página. A coleta exige URL canônica correspondente no `Product` ou `Offer` e condição explícita para registrar preço. Não usa link afiliado nem IA.
+
+Para JSON-LD do piloto, a condição à vista é comprovada por `priceSpecification` com `name` `Pix`, `Boleto`, `Cash`, `CashPayment` ou `À vista`, moeda `BRL` e preço igual ao do `Offer`. Parcelas exigem outro item na lista com `name` `Parcela <condição>`, `numberOfInstallments`, `price` por parcela e `priceCurrency: "BRL"`; só o maior plano inequívoco é usado. Sem evidência, parcelas ficam nulas.
+
 ## Testes e verificacoes
 
 ```bash

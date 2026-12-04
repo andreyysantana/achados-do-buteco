@@ -7,6 +7,7 @@ import { falha, leitura, periodoValido, uuid, validar } from "../contratos";
 import { contextoOferta, type ContextoOferta } from "../ofertas";
 import { fonteComparavel } from "./politica";
 import { inicioJanela, montarHistorico } from "./serie";
+import { montarVeredito, semVeredito } from "./veredito";
 
 export const entradaHistorico = z.strictObject({ produtoId: uuid, varianteId: uuid, ofertaId: uuid, periodo: periodoValido });
 export type EntradaHistorico = z.input<typeof entradaHistorico>;
@@ -48,3 +49,23 @@ export async function consultarHistorico(input: EntradaHistorico) {
 }
 
 export type Historico = Awaited<ReturnType<typeof consultarHistorico>>;
+
+const entradaVeredito = z.strictObject({ ofertaId: uuid, periodo: periodoValido });
+
+export async function consultarVeredito(input: z.input<typeof entradaVeredito>) {
+  noStore();
+  const { ofertaId, periodo } = validar(entradaVeredito, input);
+  return leitura(() => db.transaction(async (tx) => {
+    const contexto = await contextoOferta(tx, ofertaId);
+    if (!contexto || contexto.produto.status !== "published" || contexto.oferta.status !== "active" || !contexto.loja.isActive) return semVeredito;
+    const { oferta, loja } = contexto;
+    const fonte = fonteComparavel(loja.pricePolicy);
+    if (!fonte || !oferta.lastCheckedAt || oferta.availability !== "in_stock") return semVeredito;
+    const agora = new Date();
+    const pontos = await tx.select().from(priceObservations).where(and(...filtroComparavel(ofertaId, fonte, oferta.lastCheckedAt),
+      eq(priceObservations.availability, "in_stock"), gte(priceObservations.observedAt, inicioJanela(agora, periodo))));
+    return montarVeredito(oferta.lastCheckedAt, fonte, pontos, agora, periodo);
+  }, { accessMode: "read only", isolationLevel: "repeatable read" }));
+}
+
+export { consultarVeredito as veredito };

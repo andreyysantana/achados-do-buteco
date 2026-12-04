@@ -6,23 +6,11 @@ import { useState, useTransition } from "react";
 
 import { Icone } from "../icones";
 import { Selo } from "../ui";
+import type { EntradaEditarProduto } from "@/modules/catalogo/comandos";
+import type { ProdutoAdmin } from "@/modules/moderacao";
 import { salvarProduto } from "@/modules/moderacao/actions";
 
 type Categoria = { id: string; nome: string; slug: string };
-type Variante = { id?: string; nome: string; atributos: Record<string, string> };
-
-export type ProdutoEdicao = {
-  id: string;
-  versao: number;
-  estado: "rascunho" | "publicado";
-  categoriaId: string;
-  titulo: string;
-  slug: string;
-  recomendacao: string;
-  imagemUrl: string | null;
-  licencaImagem: string | null;
-  variantes: Variante[];
-};
 
 function textoAtributos(atributos: Record<string, string>): string {
   return Object.entries(atributos)
@@ -43,6 +31,35 @@ function parseAtributos(texto: string): Record<string, string> {
   return atributos;
 }
 
+function textoSpecs(specs: Record<string, string>): string {
+  return Object.entries(specs)
+    .map(([chave, valor]) => `${chave}=${valor}`)
+    .join("\n");
+}
+
+function parseSpecs(texto: string): Record<string, string> {
+  const specs: Record<string, string> = {};
+  for (const linha of texto.split("\n")) {
+    const indice = linha.indexOf("=");
+    if (indice <= 0) continue;
+    const chave = linha.slice(0, indice).trim();
+    const valor = linha.slice(indice + 1).trim();
+    if (chave) specs[chave] = valor;
+  }
+  return specs;
+}
+
+function textoLista(itens: string[]): string {
+  return itens.join("\n");
+}
+
+function parseLista(texto: string): string[] {
+  return texto
+    .split("\n")
+    .map((linha) => linha.trim())
+    .filter(Boolean);
+}
+
 type LinhaVariante = { id?: string; nome: string; atributosTexto: string };
 
 export function ProdutoForm({
@@ -50,7 +67,7 @@ export function ProdutoForm({
   produto,
 }: {
   categorias: Categoria[];
-  produto?: ProdutoEdicao;
+  produto?: ProdutoAdmin;
 }) {
   const router = useRouter();
   const [versao, setVersao] = useState(produto?.versao);
@@ -62,8 +79,18 @@ export function ProdutoForm({
   const [recomendacao, setRecomendacao] = useState(produto?.recomendacao ?? "");
   const [imagemUrl, setImagemUrl] = useState(produto?.imagemUrl ?? "");
   const [licencaImagem, setLicencaImagem] = useState(produto?.licencaImagem ?? "");
+  const [editorialSummary, setEditorialSummary] = useState(
+    produto?.editorialSummary ?? "",
+  );
+  const [specsTexto, setSpecsTexto] = useState(
+    textoSpecs(produto?.specs ?? {}),
+  );
+  const [pros, setPros] = useState(textoLista(produto?.pros ?? []));
+  const [contras, setContras] = useState(textoLista(produto?.contras ?? []));
+  const [checks, setChecks] = useState(textoLista(produto?.checks ?? []));
+  const [tags, setTags] = useState(textoLista(produto?.tags ?? []));
   const [estado, setEstado] = useState<"rascunho" | "publicado">(
-    produto?.estado ?? "rascunho",
+    produto?.estado === "publicado" ? "publicado" : "rascunho",
   );
   const [variantes, setVariantes] = useState<LinhaVariante[]>(
     produto?.variantes.length
@@ -87,7 +114,8 @@ export function ProdutoForm({
     setErros({});
     setMensagem(null);
     iniciar(async () => {
-      const resultado = await salvarProduto({
+      const resumo = editorialSummary.trim();
+      const entrada: EntradaEditarProduto = {
         ...(produto ? { id: produto.id, versao } : {}),
         categoriaId,
         titulo,
@@ -96,6 +124,12 @@ export function ProdutoForm({
         imagemUrl: imagemUrl.trim() || undefined,
         licencaImagem: licencaImagem.trim() || undefined,
         estado,
+        editorialSummary: resumo ? resumo : produto ? null : undefined,
+        specs: parseSpecs(specsTexto),
+        pros: parseLista(pros),
+        contras: parseLista(contras),
+        checks: parseLista(checks),
+        tags: parseLista(tags),
         variantes: variantes
           .filter((v) => v.nome.trim())
           .map((v) => ({
@@ -103,7 +137,8 @@ export function ProdutoForm({
             nome: v.nome,
             atributos: parseAtributos(v.atributosTexto),
           })),
-      });
+      };
+      const resultado = await salvarProduto(entrada);
       if (resultado.ok) {
         setVersao(resultado.data.versao);
         setMensagem("Produto salvo.");
@@ -230,6 +265,116 @@ export function ProdutoForm({
           {erroDe("recomendacao") ? (
             <span className="field-erro">{erroDe("recomendacao")}</span>
           ) : null}
+        </div>
+      </fieldset>
+
+      <fieldset className="form-card">
+        <legend>Conteúdo editorial</legend>
+        <div className="grade-form">
+          <div className="field" style={{ gridColumn: "1 / -1" }}>
+            <label htmlFor="produto-resumo">Resumo editorial</label>
+            <textarea
+              id="produto-resumo"
+              className="textarea"
+              style={{ minHeight: 72 }}
+              value={editorialSummary}
+              onChange={(e) => setEditorialSummary(e.target.value)}
+              maxLength={1000}
+              aria-invalid={Boolean(erroDe("editorialSummary"))}
+            />
+            <span className="field-dica">
+              Até 1000 caracteres. Deixe em branco para remover o resumo.
+            </span>
+            {erroDe("editorialSummary") ? (
+              <span className="field-erro">{erroDe("editorialSummary")}</span>
+            ) : null}
+          </div>
+
+          <div className="field" style={{ gridColumn: "1 / -1" }}>
+            <label htmlFor="produto-specs">Especificações</label>
+            <textarea
+              id="produto-specs"
+              className="textarea mono"
+              style={{ minHeight: 96 }}
+              value={specsTexto}
+              onChange={(e) => setSpecsTexto(e.target.value)}
+              aria-invalid={Boolean(erroDe("specs"))}
+            />
+            <span className="field-dica">
+              Uma por linha no formato <span className="mono">chave=valor</span>. Até 40
+              itens; chave até 60 e valor até 200 caracteres. Deixe em branco para
+              limpar.
+            </span>
+            {erroDe("specs") ? (
+              <span className="field-erro">{erroDe("specs")}</span>
+            ) : null}
+          </div>
+
+          <div className="field">
+            <label htmlFor="produto-pros">Prós</label>
+            <textarea
+              id="produto-pros"
+              className="textarea"
+              style={{ minHeight: 96 }}
+              value={pros}
+              onChange={(e) => setPros(e.target.value)}
+              aria-invalid={Boolean(erroDe("pros"))}
+            />
+            <span className="field-dica">
+              Um por linha, até 12 itens de 240 caracteres.
+            </span>
+            {erroDe("pros") ? <span className="field-erro">{erroDe("pros")}</span> : null}
+          </div>
+          <div className="field">
+            <label htmlFor="produto-contras">Contras</label>
+            <textarea
+              id="produto-contras"
+              className="textarea"
+              style={{ minHeight: 96 }}
+              value={contras}
+              onChange={(e) => setContras(e.target.value)}
+              aria-invalid={Boolean(erroDe("contras"))}
+            />
+            <span className="field-dica">
+              Um por linha, até 12 itens de 240 caracteres.
+            </span>
+            {erroDe("contras") ? (
+              <span className="field-erro">{erroDe("contras")}</span>
+            ) : null}
+          </div>
+          <div className="field">
+            <label htmlFor="produto-checks">Pontos a conferir</label>
+            <textarea
+              id="produto-checks"
+              className="textarea"
+              style={{ minHeight: 96 }}
+              value={checks}
+              onChange={(e) => setChecks(e.target.value)}
+              aria-invalid={Boolean(erroDe("checks"))}
+            />
+            <span className="field-dica">
+              Um por linha, até 12 itens de 240 caracteres.
+            </span>
+            {erroDe("checks") ? (
+              <span className="field-erro">{erroDe("checks")}</span>
+            ) : null}
+          </div>
+          <div className="field">
+            <label htmlFor="produto-tags">Tags</label>
+            <textarea
+              id="produto-tags"
+              className="textarea mono"
+              style={{ minHeight: 96 }}
+              value={tags}
+              onChange={(e) => setTags(e.target.value)}
+              aria-invalid={Boolean(erroDe("tags"))}
+            />
+            <span className="field-dica">
+              Uma por linha, em slug (minúsculas e hífen), até 12 tags de 40
+              caracteres.
+            </span>
+            {erroDe("tags") ? <span className="field-erro">{erroDe("tags")}</span> : null}
+          </div>
         </div>
       </fieldset>
 

@@ -27,6 +27,6 @@ export async function gravarPreco(tx: Transacao, a: z.output<typeof entradaRegis
   const [atual] = await tx.select().from(priceObservations).where(and(eq(priceObservations.offerId, a.ofertaId),
     eq(priceObservations.sourceReference, a.fonteRef), eq(priceObservations.sourceRecordId, a.origemId)));
   if (!atual || atual.amountCents !== a.centavos || atual.currency !== a.moeda || atual.observedAt.getTime() !== a.observadoEm.getTime() ||
-    atual.conditions !== a.condicao || atual.shippingCents !== (a.freteCentavos ?? null)) falha("CONFLITO");
+    atual.conditions !== a.condicao || atual.shippingCents !== (a.freteCentavos ?? null) || atual.availability !== "unknown" || atual.installments !== null) falha("CONFLITO");
   return { id: atual.id, criado: false };
 }
