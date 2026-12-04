@@ -2,12 +2,18 @@ import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Transacao } from "../../db";
 import { offers, products, productVariants, stores } from "../../db/schema";
-import { falha, inteiroPositivo, texto, urlHttps, uuid } from "../contratos";
+import { dataOffset, falha, inteiroPositivo, texto, urlHttps, uuid } from "../contratos";
 import { contextoOferta } from ".";
 import { checagemPublicacao, estadoBanco, estadoOferta, estadosOferta, destinoPermitido, validarPublicacao, validarTransicao } from "./regras";
 
+const textoCupom = (max: number) => texto(max).refine((valor) => !valor.includes("\0"), "Use texto sem caracteres nulos.");
 export const editarOferta = z.strictObject({ id: uuid.optional(), versao: inteiroPositivo.optional(), varianteId: uuid, lojaId: uuid,
-  anuncioRef: texto(200), vendedorRef: texto(200).optional(), urlAfiliada: urlHttps, rotuloAfiliado: texto() });
+  anuncioRef: texto(200), vendedorRef: texto(200).optional(), urlAfiliada: urlHttps, rotuloAfiliado: texto(),
+  couponCode: textoCupom(80).nullish(), couponNote: textoCupom(500).nullish(), couponExpiresAt: dataOffset.nullish(),
+}).refine((a) => !a.couponExpiresAt || a.couponCode !== null && (a.id !== undefined || a.couponCode !== undefined),
+  { path: ["couponExpiresAt"], message: "A validade exige um código de cupom." });
+
+export type EntradaEditarOferta = z.input<typeof editarOferta>;
 export const transicaoOferta = z.strictObject({ id: uuid, versao: inteiroPositivo, destino: estadoOferta, motivo: texto(), checagem: checagemPublicacao.optional() });
 
 function resultadoOferta(oferta: typeof offers.$inferSelect) {
@@ -22,7 +28,11 @@ export async function gravarOferta(tx: Transacao, a: z.output<typeof editarOfert
   const [variante] = await tx.select({ id: productVariants.id }).from(productVariants).where(eq(productVariants.id, a.varianteId)).for("share");
   const [loja] = await tx.select().from(stores).where(eq(stores.id, a.lojaId)).for("share");
   if (!variante || !loja || !destinoPermitido(a.urlAfiliada, loja.urlRules?.allowedHosts)) falha("REGRA_INVALIDA");
-  const data = { affiliateUrl: a.urlAfiliada, affiliateLabel: a.rotuloAfiliado };
+  const couponCode = a.couponCode === undefined ? atual?.couponCode : a.couponCode;
+  const couponExpiresAt = a.couponExpiresAt === undefined ? atual?.couponExpiresAt : a.couponExpiresAt;
+  if (couponExpiresAt && !couponCode) falha("REGRA_INVALIDA");
+  const data = { affiliateUrl: a.urlAfiliada, affiliateLabel: a.rotuloAfiliado,
+    couponCode: a.couponCode, couponNote: a.couponNote, couponExpiresAt: a.couponExpiresAt };
   if (!atual) {
     const [oferta] = await tx.insert(offers).values({ ...data, variantId: a.varianteId, storeId: a.lojaId, listingId: a.anuncioRef, seller: a.vendedorRef }).returning();
     return resultadoOferta(oferta);

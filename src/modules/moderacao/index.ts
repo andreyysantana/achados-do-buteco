@@ -36,6 +36,8 @@ export async function adminDashboard() {
 
 const produtoAdmin = (row: { produto: typeof products.$inferSelect; categoria: typeof categories.$inferSelect }) => ({
   ...produtoPublico(row), imagemUrl: row.produto.imageUrl, categoriaId: row.produto.categoryId, versao: row.produto.version, estado: editorialPublico[row.produto.status],
+  editorialSummary: row.produto.editorialSummary, specs: row.produto.specs, pros: row.produto.pros,
+  contras: row.produto.contras, checks: row.produto.checks, tags: row.produto.tags,
 });
 export async function adminProdutos(input: z.input<typeof paginacao> = {}) {
   return painel(async (tx) => {
@@ -63,6 +65,8 @@ function ofertaAdmin({ oferta: o, loja: l, produto: p, variante: v }: ContextoOf
   return { id: o.id, versao: o.version, estado: estadosOferta[o.status], varianteId: o.variantId, lojaId: o.storeId,
     variante: variantePublica(v), loja: { id: l.id, nome: l.name, slug: l.identifier, ativa: l.isActive }, produto: { id: p.id, titulo: p.title, slug: p.slug },
     anuncioRef: o.listingId, vendedorRef: o.seller, urlAfiliada: o.affiliateUrl, rotuloAfiliado: o.affiliateLabel,
+    couponCode: o.couponCode, couponNote: o.couponNote, couponExpiresAt: iso(o.couponExpiresAt),
+    installmentsMax: o.installmentsMax, installmentCents: o.installmentCents, availability: o.availability, lastCheckedAt: iso(o.lastCheckedAt),
     publicadoEm: iso(o.publishedAt), encerradoEm: iso(o.endedAt) };
 }
 
@@ -97,6 +101,11 @@ export async function adminOferta(id: string) {
       eventos: eventos.map((e) => ({ id: e.id, acao: e.action, motivo: e.reason, ocorridoEm: iso(e.createdAt) })) };
   });
 }
+
+export type ProdutoAdmin = Awaited<ReturnType<typeof adminProduto>>;
+export type ProdutoAdminItem = Awaited<ReturnType<typeof adminProdutos>>["itens"][number];
+export type OfertaAdmin = Awaited<ReturnType<typeof adminOferta>>;
+export type OfertaAdminItem = Awaited<ReturnType<typeof adminOfertas>>["itens"][number];
 
 const guiaAdmin = (g: typeof guides.$inferSelect) => ({ ...resumoGuia(g), estado: editorialPublico[g.status], versao: g.version });
 export async function adminGuias(input: z.input<typeof filtrosGuias> = {}) {
