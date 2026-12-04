@@ -22,6 +22,20 @@
       "when": 1796085376174,
       "tag": "0002_restricoes_backend",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796348751460,
+      "tag": "0003_campos_importacao_ia",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796348790236,
+      "tag": "0004_filas_alertas_importacao_ia",
+      "breakpoints": true
     }
   ]
 }

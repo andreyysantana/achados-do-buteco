@@ -125,6 +125,10 @@ export const offerStatusEnum = pgEnum("offer_status", [
   "ended",
 ]);
 
+export const offerAvailabilityEnum = pgEnum("offer_availability", ["unknown", "in_stock", "out_of_stock"]);
+export const importJobStatusEnum = pgEnum("import_job_status", ["queued", "running", "needs_review", "applied", "rejected", "failed"]);
+export const priceAlertStatusEnum = pgEnum("price_alert_status", ["active", "triggered", "cancelled"]);
+
 export const suggestionStatusEnum = pgEnum("suggestion_status", [
   "pending",
   "approved",
@@ -169,6 +173,12 @@ export const products = pgTable(
     title: varchar("title", { length: 240 }).notNull(),
     slug: varchar("slug", { length: 240 }).notNull(),
     recommendation: text("recommendation").notNull(),
+    specs: jsonb("specs").$type<Record<string, string>>().notNull().default({}),
+    pros: text("pros").array().notNull().default(sql`'{}'::text[]`),
+    contras: text("contras").array().notNull().default(sql`'{}'::text[]`),
+    checks: text("checks").array().notNull().default(sql`'{}'::text[]`),
+    tags: text("tags").array().notNull().default(sql`'{}'::text[]`),
+    editorialSummary: varchar("editorial_summary", { length: 1000 }),
     imageUrl: text("image_url"),
     imageLicense: text("image_license"),
     version: integer("version").notNull().default(1),
@@ -187,9 +197,18 @@ export const products = pgTable(
     index("products_status_idx").on(table.status),
     index("products_publication_idx").on(table.status, table.publishedAt, table.id),
     index("products_category_status_idx").on(table.categoryId, table.status),
+    index("products_tags_gin_idx").using("gin", table.tags),
     check("products_version_positive", sql`${table.version} > 0`),
     check("products_editorial_state", sql`${table.status} in ('draft', 'published')`),
     check("products_image_license", sql`${table.imageUrl} is null or (${table.imageLicense} is not null and btrim(${table.imageLicense}) <> '')`),
+    check("products_specs_shape", sql`jsonb_typeof(${table.specs}) = 'object'
+      and jsonb_array_length(jsonb_path_query_array(${table.specs}, '$.keyvalue()')) <= 40
+      and not jsonb_path_exists(${table.specs}, '$.keyvalue() ? (@.value.type() != "string")')`),
+    ...([table.pros, table.contras, table.checks, table.tags]).map((column) =>
+      check(`products_${column.name}_shape`, sql`coalesce(array_ndims(${column}), 1) = 1
+        and cardinality(${column}) <= 12
+        and not jsonb_path_exists(to_jsonb(${column}), '$[*] ? (@ == null || @ like_regex "(^[[:space:]]|[[:space:]]$|^$)")')`)),
+    check("products_editorial_summary_nonempty", sql`${table.editorialSummary} ~ '[^[:space:]]'`),
   ],
 );
 
@@ -254,6 +273,13 @@ export const offers = pgTable(
     listingId: varchar("listing_id", { length: 200 }),
     affiliateUrl: text("affiliate_url").notNull(),
     affiliateLabel: text("affiliate_label").notNull().default(""),
+    couponCode: varchar("coupon_code", { length: 80 }),
+    couponNote: varchar("coupon_note", { length: 500 }),
+    couponExpiresAt: timestamp("coupon_expires_at", { withTimezone: true }),
+    installmentsMax: integer("installments_max"),
+    installmentCents: integer("installment_cents"),
+    availability: offerAvailabilityEnum("availability").notNull().default("unknown"),
+    lastCheckedAt: timestamp("last_checked_at", { withTimezone: true }),
     version: integer("version").notNull().default(1),
     status: offerStatusEnum("status").notNull().default("draft"),
     publishedAt: timestamp("published_at", { withTimezone: true }),
@@ -272,10 +298,19 @@ export const offers = pgTable(
     uniqueIndex("offers_comparison_unique").on(table.storeId, table.listingId, table.variantId, sql`coalesce(${table.seller}, '')`),
     index("offers_variant_status_idx").on(table.variantId, table.status),
     index("offers_store_status_idx").on(table.storeId, table.status),
+    index("offers_price_check_idx").on(sql`coalesce(${table.lastCheckedAt}, '-infinity'::timestamptz)`, table.id).where(sql`${table.status} = 'active'`),
     check("offers_version_positive", sql`${table.version} > 0`),
     check("offers_seller_nonempty", sql`${table.seller} <> ''`),
     check("offers_listing_reference", sql`${table.listingId} is not null and btrim(${table.listingId}) <> ''`),
     check("offers_lifecycle_dates", sql`(${table.status} = 'ended') = (${table.endedAt} is not null) and (${table.status} = 'draft') = (${table.publishedAt} is null)`),
+    check("offers_coupon_fields", sql`(${table.couponCode} is null or ${table.couponCode} ~ '[^[:space:]]')
+      and (${table.couponNote} is null or ${table.couponNote} ~ '[^[:space:]]')
+      and (${table.couponExpiresAt} is null or ${table.couponCode} is not null)`),
+    check("offers_installments_pair", sql`(${table.installmentsMax} is null and ${table.installmentCents} is null)
+      or (${table.installmentsMax} is not null and ${table.installmentCents} is not null
+        and ${table.installmentsMax} between 2 and 120 and ${table.installmentCents} > 0)`),
+    check("offers_snapshot_fields", sql`${table.lastCheckedAt} is not null or
+      (${table.availability} = 'unknown' and ${table.installmentsMax} is null and ${table.installmentCents} is null)`),
   ],
 );
 
@@ -293,6 +328,8 @@ export const priceObservations = pgTable(
     conditions: text("conditions"),
     sourceRecordId: text("source_record_id").notNull(),
     shippingCents: integer("shipping_cents"),
+    availability: offerAvailabilityEnum("availability").notNull().default("unknown"),
+    installments: jsonb("installments").$type<{ max: number; installmentCents: number }>(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -308,9 +345,85 @@ export const priceObservations = pgTable(
       table.sourceRecordId,
     ),
     index("price_observations_comparison_idx").on(table.offerId, table.currency, table.conditions, table.observedAt),
+    index("price_observations_source_series_idx").on(table.offerId, table.currency, table.conditions, table.sourceReference, table.observedAt.desc(), table.id.desc()),
     check("price_observations_amounts", sql`${table.amountCents} > 0 and ${table.shippingCents} >= 0`),
+    check("price_observations_installments_shape", sql`${table.installments} is null or (
+      jsonb_typeof(${table.installments}) = 'object' and ${table.installments} ?& array['max', 'installmentCents']
+      and jsonb_array_length(jsonb_path_query_array(${table.installments}, '$.keyvalue()')) = 2
+      and jsonb_path_exists(${table.installments}, '$ ? (
+        @.max.type() == "number" && @.max >= 2 && @.max <= 120 && @.max == @.max.floor() &&
+        @.installmentCents.type() == "number" && @.installmentCents >= 1 &&
+        @.installmentCents <= 2147483647 && @.installmentCents == @.installmentCents.floor())')
+    )`),
   ],
 );
+
+// ---------------------------------------------------------------------------
+// Importacao e alertas
+// ---------------------------------------------------------------------------
+
+export const importJobs = pgTable("import_jobs", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  storeId: uuid("store_id").notNull().references(() => stores.id, { onDelete: "restrict" }),
+  requestedBy: text("requested_by").references(() => user.id, { onDelete: "set null" }),
+  canonicalUrl: varchar("canonical_url", { length: 2048 }).notNull(),
+  status: importJobStatusEnum("status").notNull().default("queued"),
+  attempts: integer("attempts").notNull().default(0),
+  nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true }).notNull().defaultNow(),
+  leaseToken: uuid("lease_token"),
+  leaseExpiresAt: timestamp("lease_expires_at", { withTimezone: true }),
+  candidate: jsonb("candidate").$type<import("../modules/ia/contratos").CandidatoImportacaoV1>(),
+  errorCode: varchar("error_code", { length: 80 }),
+  productId: uuid("product_id").references(() => products.id, { onDelete: "restrict" }),
+  offerId: uuid("offer_id").references(() => offers.id, { onDelete: "restrict" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  finishedAt: timestamp("finished_at", { withTimezone: true }),
+}, (table) => [
+  uniqueIndex("import_jobs_open_url_uidx").on(table.storeId, table.canonicalUrl).where(sql`${table.status} in ('queued', 'running', 'needs_review')`),
+  index("import_jobs_queue_idx").on(table.nextAttemptAt, table.id).where(sql`${table.status} = 'queued'`),
+  index("import_jobs_lease_idx").on(table.leaseExpiresAt, table.id).where(sql`${table.status} = 'running'`),
+  index("import_jobs_status_created_idx").on(table.status, table.createdAt.desc(), table.id),
+  check("import_jobs_url_nonempty", sql`${table.canonicalUrl} ~ '[^[:space:]]'`),
+  check("import_jobs_attempts_range", sql`${table.attempts} between 0 and 3`),
+  check("import_jobs_lease_fields", sql`(${table.status} = 'running') = (${table.leaseToken} is not null)
+    and (${table.status} = 'running') = (${table.leaseExpiresAt} is not null)`),
+  check("import_jobs_error_fields", sql`(${table.status} = 'failed') = (${table.errorCode} is not null)
+    and ${table.errorCode} ~ '^[A-Z][A-Z0-9_]*$'`),
+  check("import_jobs_dates", sql`(${table.status} in ('applied', 'rejected', 'failed')) = (${table.finishedAt} is not null)
+    and (${table.finishedAt} is null or ${table.finishedAt} >= ${table.createdAt}) and ${table.updatedAt} >= ${table.createdAt}`),
+  check("import_jobs_candidate_fields", sql`(${table.status} <> 'needs_review' or ${table.candidate} is not null)
+    and (${table.candidate} is null or jsonb_typeof(${table.candidate}) = 'object')`),
+  check("import_jobs_result_fields", sql`(${table.status} = 'applied') = (${table.productId} is not null)
+    and (${table.offerId} is null or ${table.status} = 'applied')`),
+]);
+
+export const priceAlerts = pgTable("price_alerts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  variantId: uuid("variant_id").notNull().references(() => productVariants.id, { onDelete: "restrict" }),
+  targetCents: integer("target_cents").notNull(),
+  status: priceAlertStatusEnum("status").notNull().default("active"),
+  triggeredObservationId: uuid("triggered_observation_id").references(() => priceObservations.id, { onDelete: "set null" }),
+  triggeredAt: timestamp("triggered_at", { withTimezone: true }),
+  readAt: timestamp("read_at", { withTimezone: true }),
+  cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  uniqueIndex("price_alerts_active_uidx").on(table.userId, table.variantId).where(sql`${table.status} = 'active'`),
+  index("price_alerts_trigger_idx").on(table.variantId, table.targetCents, table.id).where(sql`${table.status} = 'active'`),
+  index("price_alerts_user_feed_idx").on(table.userId, table.createdAt.desc(), table.id.desc()),
+  index("price_alerts_observation_idx").on(table.triggeredObservationId).where(sql`${table.triggeredObservationId} is not null`),
+  check("price_alerts_target_positive", sql`${table.targetCents} > 0`),
+  check("price_alerts_state_fields", sql`(${table.status} = 'triggered') = (${table.triggeredAt} is not null)
+    and (${table.status} = 'cancelled') = (${table.cancelledAt} is not null)
+    and (${table.status} = 'triggered' or (${table.triggeredObservationId} is null and ${table.readAt} is null))`),
+  check("price_alerts_dates", sql`${table.updatedAt} >= ${table.createdAt}
+    and (${table.triggeredAt} is null or ${table.triggeredAt} >= ${table.createdAt})
+    and (${table.cancelledAt} is null or ${table.cancelledAt} >= ${table.createdAt})
+    and (${table.readAt} is null or ${table.readAt} >= ${table.triggeredAt})`),
+]);
 
 // ---------------------------------------------------------------------------
 // Guias
