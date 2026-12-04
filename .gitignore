@@ -12,3 +12,5 @@ Thumbs.db
 *.log
 .maestri/
 .maestri-board/
+docs/equipe-orca/
+docs/notas/
