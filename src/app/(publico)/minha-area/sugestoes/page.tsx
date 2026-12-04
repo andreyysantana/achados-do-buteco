@@ -57,6 +57,9 @@ export default async function SugestoesPage({ searchParams }: { searchParams: Pa
         <Link href="/minha-area/sugestoes" className="tab" aria-current="page">
           Sugestões
         </Link>
+        <Link href="/minha-area/alertas" className="tab">
+          Alertas
+        </Link>
       </nav>
 
       {!resultado.ok ? (

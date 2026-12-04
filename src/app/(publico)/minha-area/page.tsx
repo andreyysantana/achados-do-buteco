@@ -82,9 +82,12 @@ export default async function MinhaAreaPage() {
         <Link href="/minha-area/sugestoes" className="tab">
           Sugestões
         </Link>
+        <Link href="/minha-area/alertas" className="tab">
+          Alertas
+        </Link>
       </nav>
 
-      <div className="metrics" style={{ gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}>
+      <div className="metrics" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))" }}>
         <Link href="/minha-area/favoritos" className="kpi">
           <span className="t-caption muted">
             <Icone nome="coracao" size={12} /> Favoritos
@@ -112,6 +115,15 @@ export default async function MinhaAreaPage() {
             {plural(avisos, "aviso enviado", "avisos enviados")}
           </span>
         </div>
+        <Link href="/minha-area/alertas" className="kpi">
+          <span className="t-caption muted">
+            <Icone nome="relogio" size={12} /> Alertas de preço
+          </span>
+          <span className="num">
+            <Icone nome="relogio" size={20} />
+          </span>
+          <span className="t-caption subtle">avisos in-app</span>
+        </Link>
       </div>
     </main>
   );

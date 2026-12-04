@@ -48,6 +48,9 @@ export default async function FavoritosPage({ searchParams }: { searchParams: Pa
         <Link href="/minha-area/sugestoes" className="tab">
           Sugestões
         </Link>
+        <Link href="/minha-area/alertas" className="tab">
+          Alertas
+        </Link>
       </nav>
 
       {!resultado.ok ? (

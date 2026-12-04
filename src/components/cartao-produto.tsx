@@ -2,13 +2,12 @@ import Link from "next/link";
 
 import { Icone } from "./icones";
 import { Selo } from "./ui";
-import { moeda } from "@/lib/formato";
+import { moeda, rotuloCondicao } from "@/lib/formato";
 import type { ProdutoCard, ProdutoPublico } from "@/modules/catalogo";
 
 const seloRotulo = {
   menor_preco: { texto: "Menor preço", tom: "sucesso" as const, icone: "estrela" as const },
   encerrada: { texto: "Oferta encerrada", tom: "perigo" as const, icone: "relogio" as const },
-  em_promocao: { texto: "Em promoção", tom: "marca" as const, icone: "brilho" as const },
 };
 
 const estadoRotulo = {
@@ -17,6 +16,10 @@ const estadoRotulo = {
   encerrada: "Sem oferta ativa",
   sem_ofertas: "Sem ofertas",
 };
+
+function rotuloEstadoOferta(estado: string): string {
+  return estadoRotulo[estado as keyof typeof estadoRotulo] ?? estado;
+}
 
 function ehCard(produto: ProdutoPublico | ProdutoCard): produto is ProdutoCard {
   return "melhorOferta" in produto;
@@ -59,7 +62,7 @@ export function CartaoProduto({ produto }: { produto: ProdutoPublico | ProdutoCa
         <p className="card-preco mt-8">
           <span className="preco-heroi">{moeda(preco)}</span>
           {oferta?.condicao ? (
-            <span className="t-caption subtle"> à vista</span>
+            <span className="t-caption subtle"> {rotuloCondicao(oferta.condicao)}</span>
           ) : null}
         </p>
       ) : (
@@ -68,7 +71,7 @@ export function CartaoProduto({ produto }: { produto: ProdutoPublico | ProdutoCa
       {card ? (
         <p className="t-caption subtle mt-8">
           {preco === null
-            ? estadoRotulo[card.estadoOferta]
+            ? rotuloEstadoOferta(card.estadoOferta)
             : oferta?.loja
               ? `em ${oferta.loja.nome}`
               : null}
