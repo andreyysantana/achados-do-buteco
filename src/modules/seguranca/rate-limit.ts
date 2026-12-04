@@ -45,6 +45,7 @@ function criarLimites() {
     entrar: criarJanelaFixa(10, minuto),
     sair: criarJanelaFixa(20, minuto),
     sugerir: criarJanelaFixa(5, minuto),
+    importar: criarJanelaFixa(5, minuto),
     avisar: criarJanelaFixa(10, minuto),
     saidaOferta: criarJanelaFixa(60, minuto),
   };

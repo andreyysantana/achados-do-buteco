@@ -12,7 +12,12 @@ export const editarProduto = z.strictObject({ ...identidadeEdicao, categoriaId: 
 const iguais = (a: Record<string, string>, b: Record<string, string>) => Object.keys(a).length === Object.keys(b).length &&
   Object.entries(a).every(([chave, valor]) => Object.hasOwn(b, chave) && b[chave] === valor);
 
-export async function gravarProduto(tx: Transacao, a: z.output<typeof editarProduto>) {
+export const recomendacaoPendente = "Recomendação editorial pendente de revisão.";
+type CamposImportados = Pick<typeof products.$inferInsert, "editorialSummary" | "specs" | "pros" | "contras" | "checks" | "tags">;
+
+export async function gravarProduto(tx: Transacao, a: z.output<typeof editarProduto>, importacao?: CamposImportados & { id: string }) {
+  if (importacao && (a.id || a.estado !== "rascunho")) falha("REGRA_INVALIDA");
+  if (a.estado === "publicado" && a.recomendacao === recomendacaoPendente) falha("REGRA_INVALIDA");
   if ((a.imagemUrl && !a.licencaImagem) || (a.estado === "publicado" && a.variantes.length === 0)) falha("REGRA_INVALIDA");
   const ids = a.variantes.flatMap((v) => v.id ? [v.id] : []);
   if (new Set(ids).size !== ids.length || new Set(a.variantes.map((v) => v.nome)).size !== a.variantes.length) falha("CONFLITO");
@@ -26,7 +31,8 @@ export async function gravarProduto(tx: Transacao, a: z.output<typeof editarProd
     imageUrl: a.imagemUrl ?? null, imageLicense: a.imagemUrl ? a.licencaImagem : null, status: estadoEditorialBanco[a.estado],
     publishedAt: atual?.publishedAt ?? (a.estado === "publicado" || atual?.status === "published" ? agora : null), updatedAt: agora };
   const [produto] = atual ? await tx.update(products).set({ ...campos, version: sql`${products.version} + 1` })
-    .where(and(eq(products.id, atual.id), eq(products.version, atual.version))).returning() : await tx.insert(products).values(campos).returning();
+    .where(and(eq(products.id, atual.id), eq(products.version, atual.version))).returning() :
+    await tx.insert(products).values({ ...importacao, ...campos }).returning();
   if (!produto) falha("CONFLITO");
   const antigas = await tx.select().from(productVariants).where(eq(productVariants.productId, produto.id)).orderBy(productVariants.id).for("update");
   const porId = new Map(antigas.map((v) => [v.id, v]));
