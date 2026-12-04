@@ -3,6 +3,8 @@ import { sugerirEditorial } from "@/modules/ia/cliente";
 import { lerConfigImportacao, lerConfigPrecos } from "@/modules/ia/config";
 
 vi.mock("server-only", () => ({}));
+const controle = vi.hoisted(() => ({ reservarIa: vi.fn(), concluirIa: vi.fn() }));
+vi.mock("@/modules/ia/controle", () => controle);
 const fetchMock = vi.fn();
 const entrada = {
   fatos: { titulo: "Teclado", specs: { Largura: "30 cm" }, oferta: { disponibilidade: "in_stock", preco: { moeda: "BRL", centavos: 21990 } } },
@@ -14,6 +16,8 @@ const resposta = (texto: string) => Response.json({ choices: [{ finish_reason: "
 
 beforeEach(() => {
   fetchMock.mockReset();
+  controle.reservarIa.mockReset().mockResolvedValue({ generation: "teste", teste: false });
+  controle.concluirIa.mockReset().mockResolvedValue(undefined);
   vi.stubGlobal("fetch", fetchMock);
   vi.stubEnv("IMPORTACAO_IA_ENABLED", "true");
   vi.stubEnv("IA_PROVEDOR", "openai-compativel");
@@ -76,5 +80,26 @@ describe("cliente de IA", () => {
     await expect(sugerirEditorial(dados())).rejects.toThrow(/^INDISPONIVEL$/);
     fetchMock.mockRejectedValueOnce(new Error("mensagem interna do transporte"));
     await expect(sugerirEditorial(dados())).rejects.toThrow(/^INDISPONIVEL$/);
+    expect(controle.concluirIa.mock.calls.every(([, sucesso]) => sucesso === false)).toBe(true);
+  });
+
+  it("não envia ao provedor se a reserva estiver indisponível", async () => {
+    controle.reservarIa.mockRejectedValueOnce(new Error("INDISPONIVEL"));
+    await expect(sugerirEditorial(dados())).rejects.toThrow(/^INDISPONIVEL$/);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("aborta a chamada no prazo e contabiliza a falha no disjuntor", async () => {
+    const controller = new AbortController();
+    const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValueOnce(controller.signal);
+    try {
+      fetchMock.mockImplementationOnce((_url, { signal }) => new Promise((_resolve, reject) => {
+        signal.addEventListener("abort", () => reject(new Error("detalhe privado")), { once: true });
+        controller.abort();
+      }));
+      await expect(sugerirEditorial(dados())).rejects.toThrow(/^INDISPONIVEL$/);
+      expect(timeout).toHaveBeenCalledWith(12000);
+      expect(controle.concluirIa).toHaveBeenCalledWith({ generation: "teste", teste: false }, false);
+    } finally { timeout.mockRestore(); }
   });
 });

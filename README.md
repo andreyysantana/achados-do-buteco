@@ -70,17 +70,24 @@ quando a aplicação e o banco estão de pé).
 ### Instalação limpa e porta alternativa
 
 Para validar sem tocar no ambiente/volume existente, use um nome de projeto
-(volume próprio) e uma porta alternativa:
+(volume próprio), uma porta alternativa e um env temporário sem segredos reais:
 
 ```bash
-# POSTGRES_PASSWORD=<senha-aleatoria> e APP_PORT no ambiente (ou em um .env de teste)
-APP_PORT=44173 docker compose -p achados-teste up --build
+# senha descartável só deste teste; não reutilize a do ambiente principal
+printf 'POSTGRES_PASSWORD=%s\nAPP_PORT=44173\n' "$(openssl rand -hex 32)" > .env.teste
+docker compose --env-file .env.teste -p achados-teste up --build -d
+docker compose --env-file .env.teste -p achados-teste run --rm \
+  -e NODE_ENV=development -e DEMO_SEED_ENABLED=true migrate pnpm db:seed
+curl -fsS http://localhost:44173/api/saude
+docker compose --env-file .env.teste -p achados-teste logs --tail=50 worker
 ```
 
 O `-p achados-teste` cria o volume `achados-teste_db-data`, isolado do volume
-original, e `APP_PORT` muda a porta publicada em loopback. Para remover somente
-esse ambiente de teste: `docker compose -p achados-teste down -v` (apaga o volume
-do projeto de teste, nunca o original).
+original, e `APP_PORT` muda a porta publicada em loopback. O worker sobe após a
+migração e faz uma rodada de coleta na inicialização (`precos:rodada` no log).
+Para remover somente esse ambiente de teste:
+`docker compose --env-file .env.teste -p achados-teste down -v` (apaga apenas o
+volume do projeto de teste, nunca o original). Apague também o `.env.teste`.
 
 ## Rodar sem Docker
 
@@ -112,10 +119,56 @@ Todo o modelo de dados do documento de estrutura esta em `src/db/schema.ts`
 relacoes guia-produto, favoritos, sugestoes, avisos, eventos de moderacao, contagem
 de cliques) alem das tabelas do Better Auth.
 
+## Importar por URL (assistido por IA)
+
+A tela `/admin/importar` (sessão Gerente/Admin) recebe a URL de um anúncio e a
+loja ativa, e cria um **rascunho** de produto com os fatos verificáveis da página.
+A importação só é executada quando `IMPORTACAO_IA_ENABLED=true`; sem a flag, ou
+sem `IA_API_KEY`/`IA_MODELO`, a ação responde `INDISPONIVEL` e nada é criado.
+O servidor usa `IA_PROVEDOR=openai-compativel`, `IA_BASE_URL` (a base HTTPS inclui
+o prefixo da API; `/chat/completions` é anexado) e `IA_MODELO`.
+
+O orçamento de IA é compartilhado por banco entre réplicas: `IA_MAX_REQ_HORA`,
+`IA_MAX_REQ_DIA` e `IA_MAX_UNIDADES_HORA` (estimativa conservadora, não valor
+faturado). Após três falhas o disjuntor pausa chamadas por 60 segundos antes de
+liberar uma única tentativa de recuperação. Se não puder chamar a IA, a
+importação ainda pode salvar um rascunho com os fatos verificados.
+
+Cada loja apta a importar precisa de um perfil em `IMPORTACAO_PERFIS_JSON`, um
+JSON por UUID da loja cadastrado **somente no servidor**. O perfil informa os
+`hosts` (que cruzam com `stores.url_rules.allowedHosts`), o `categoriaSlug`
+existente no catálogo, a `autorizacaoRef` documentada e, opcionalmente, `anuncios`
+para validar oferta/afiliado. O produto permanece `draft`: a recomendação
+editorial fica pendente de revisão e a IA não projeta texto na ficha pública.
+A ação respeita o limite de submissões por conta e reutiliza um job em andamento
+para a mesma URL. Nenhuma importação gera observação de preço, cupom ou licença
+automaticamente. O formato completo do JSON e o comportamento do piloto estão em
+[`docs/IMPORTACAO-FASE-1B.md`](docs/IMPORTACAO-FASE-1B.md).
+
+O worker expira jobs antigos a cada 15 minutos, inclusive `needs_review`, e
+remove candidatos e URLs vencidos. O padrão de 30 dias pode ser reduzido com
+`retencaoDias` (1–30) no perfil da loja. A rotina não apaga os rascunhos do catálogo.
+Limpeza avulsa: `pnpm precos:coletar --limpar-importacoes`.
+
+## Cupom e alertas de preço
+
+- **Cupom:** é um dado da oferta, editável no `/admin` (código, nota e validade).
+  A validade exige um código; cupom expirado deixa de ser exibido. Cupom não
+  altera o preço comparado e não comprova promoção — aparece como informação
+  adicional na página do produto.
+- **Alertas:** o membro cria um alerta por variante na página do produto,
+  informando o preço desejado. O worker de preços dispara o alerta quando registra
+  uma observação nova de preço **à vista** verificada, igual ou abaixo do alvo e
+  dentro do prazo da fonte. O membro acompanha, edita, marca como lido e cancela
+  em `/minha-area/alertas`. Alertas e favoritos exigem sessão de membro; o
+  catálogo continua público.
+- Nenhum dos dois usa variáveis de ambiente próprias.
+
 ## Coleta de preços
 
 O Compose inicia `worker` após `migrate`, sem porta publicada. Ele coleta na inicialização e espera `PRECOS_INTERVALO_MINUTOS` (padrão `720`) após cada rodada; `PRECOS_CONCORRENCIA` (padrão `2`) limita o total, com uma coleta por loja por vez. Para operar: `docker compose up -d --build worker`, `docker compose logs -f worker`, `docker compose stop worker`. Uma rodada avulsa usa `pnpm precos:coletar` com `DATABASE_URL` apontando para o banco migrado.
 
+A coleta é configurada **por loja no banco**, sem variável de ambiente própria.
 Habilite só fontes autorizadas a coletar, armazenar e exibir. Em `stores.price_policy.fontes`, acrescente à fonte de referência, por exemplo, `"coleta":{"hosts":["loja.example"],"urlTemplate":"https://loja.example/p/{listing_id}"}`. O host também precisa constar em `url_rules.allowedHosts`; cadência e frescor seguem a política da fonte. Cadastre o SKU confirmado em `product_variants.attributes.sku`, o ID do anúncio em `offers.listing_id` e o vendedor conforme evidência da página. A coleta exige URL canônica correspondente no `Product` ou `Offer` e condição explícita para registrar preço. Não usa link afiliado nem IA.
 
 Para JSON-LD do piloto, a condição à vista é comprovada por `priceSpecification` com `name` `Pix`, `Boleto`, `Cash`, `CashPayment` ou `À vista`, moeda `BRL` e preço igual ao do `Offer`. Parcelas exigem outro item na lista com `name` `Parcela <condição>`, `numberOfInstallments`, `price` por parcela e `priceCurrency: "BRL"`; só o maior plano inequívoco é usado. Sem evidência, parcelas ficam nulas.
@@ -142,6 +195,13 @@ com as mesmas permissões; `DISCORD_MOD_ROLE_IDS` segue aceito como legado). Reg
 `<BETTER_AUTH_URL>/api/auth/callback/discord` no aplicativo Discord.
 
 ## Rate limiting e proxy
+
+Na busca pública, configure `BUSCA_EXIGIR_PROXY=true` e
+`RATE_LIMIT_TRUST_PROXY=true`, bloqueie acesso direto ao app e faça o ingress
+sobrescrever `X-Forwarded-For` com o IP real. A busca admite 60/min por origem
+confiável e um teto de 600/min por processo. Sem IP confiável no modo exigido,
+responde 503. O Compose local em loopback usa apenas o teto agregado por padrão;
+não confia em IP enviado pelo cliente. Em múltiplas réplicas, limite também no ingress.
 
 As janelas fixas são de um minuto: login 10, logout 20, saída para a loja 60
 por origem; sugestões 5 e avisos 10 por conta local autenticada. Excesso gera
@@ -175,7 +235,11 @@ tests/          testes automatizados
 
 Veja `.env.example`. Principais chaves: `DATABASE_URL`, `APP_URL`, `BETTER_AUTH_URL`,
 `BETTER_AUTH_SECRET`, credenciais do Discord, `DISCORD_GUILD_ID`,
-`DISCORD_MANAGER_ROLE_IDS`/`DISCORD_ADMIN_ROLE_IDS`, `DEMO_SEED_ENABLED` e as
-configuracoes do PostgreSQL/Compose. O app e o banco sao publicados apenas em
+`DISCORD_MANAGER_ROLE_IDS`/`DISCORD_ADMIN_ROLE_IDS`, `DEMO_SEED_ENABLED`,
+importação por IA (`IMPORTACAO_IA_ENABLED`, `IA_PROVEDOR`, `IA_BASE_URL`,
+`IA_API_KEY`, `IA_MODELO`, `IMPORTACAO_PERFIS_JSON`), worker de preços
+(`PRECOS_INTERVALO_MINUTOS`, `PRECOS_CONCORRENCIA`) e as configurações do
+PostgreSQL/Compose. Coleta por loja, cupom e alertas são configurados no banco/UI,
+não por variáveis de ambiente. O app e o banco sao publicados apenas em
 loopback (`127.0.0.1`) por padrao; o banco nao abre porta sem o override
 `compose.host-db.yaml`.

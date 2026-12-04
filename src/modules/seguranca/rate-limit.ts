@@ -1,5 +1,5 @@
 import { isIP } from "node:net";
-import { ErroContrato } from "../contratos";
+import { ErroContrato, falha } from "../contratos";
 
 class ErroLimite extends ErroContrato {
   constructor(readonly retryAfter: number) {
@@ -27,16 +27,37 @@ export function criarJanelaFixa(limite: number, janelaMs: number, maxChaves = 10
 
 // O proxy de entrada deve sobrescrever a cadeia ou anexar o IP real como último valor.
 // Só habilitar se requisições não puderem alcançar o app por fora desse proxy.
-export function chaveRequisicao(cabecalhos: Headers, confiarProxy = process.env.RATE_LIMIT_TRUST_PROXY === "true") {
+function ipEncaminhado(cabecalhos: Headers, confiarProxy: boolean) {
   const encaminhado = confiarProxy ? cabecalhos.get("x-forwarded-for") : null;
-  if (!encaminhado) return "compartilhada";
+  if (!encaminhado) return null;
   const ip = encaminhado.slice(encaminhado.lastIndexOf(",") + 1).trim();
-  if (ip.includes("%")) return "compartilhada"; // escopos IPv6 são locais à interface do proxy
+  if (ip.includes("%")) return null;
   switch (isIP(ip)) {
     case 4: return ip;
-    case 6: return new URL(`http://[${ip}]`).hostname;
-    default: return "compartilhada";
+    case 6: {
+      const canonico = new URL(`http://[${ip}]`).hostname;
+      const mapped = /^\[::ffff:([\da-f]+):([\da-f]+)\]$/.exec(canonico);
+      if (!mapped) return canonico;
+      const alta = parseInt(mapped[1], 16), baixa = parseInt(mapped[2], 16);
+      return `${alta >> 8}.${alta & 255}.${baixa >> 8}.${baixa & 255}`;
+    }
+    default: return null;
   }
+}
+
+export function chaveRequisicao(cabecalhos: Headers, confiarProxy = process.env.RATE_LIMIT_TRUST_PROXY === "true") {
+  return ipEncaminhado(cabecalhos, confiarProxy) ?? "compartilhada";
+}
+
+export function limitarBusca(cabecalhos: Headers) {
+  const confiavel = process.env.RATE_LIMIT_TRUST_PROXY === "true";
+  const ip = ipEncaminhado(cabecalhos, confiavel);
+  // Request do App Router não expõe o peer TCP. Só o ingress pode atestar o IP.
+  if (!ip && (confiavel || process.env.BUSCA_EXIGIR_PROXY === "true" ||
+    (process.env.NODE_ENV === "production" && process.env.BUSCA_EXIGIR_PROXY !== "false"))) falha("INDISPONIVEL");
+  // Uma origem já bloqueada não consome o orçamento global.
+  if (ip) limitar.busca(ip);
+  limitar.buscaGlobal("instalacao");
 }
 
 function criarLimites() {
@@ -49,6 +70,7 @@ function criarLimites() {
     avisar: criarJanelaFixa(10, minuto),
     saidaOferta: criarJanelaFixa(60, minuto),
     busca: criarJanelaFixa(60, minuto),
+    buscaGlobal: criarJanelaFixa(600, minuto),
     mutarAlerta: criarJanelaFixa(15, minuto),
     listarAlertas: criarJanelaFixa(60, minuto),
   };

@@ -362,6 +362,19 @@ export const priceObservations = pgTable(
 // Importacao e alertas
 // ---------------------------------------------------------------------------
 
+// Um orçamento por instalação/banco, compartilhado entre réplicas.
+export const iaGuard = pgTable("ia_guard", {
+  id: integer("id").primaryKey(),
+  hour: timestamp("hour", { withTimezone: true }).notNull(),
+  day: timestamp("day", { withTimezone: true }).notNull(),
+  hourlyRequests: integer("hourly_requests").notNull().default(0),
+  dailyRequests: integer("daily_requests").notNull().default(0),
+  hourlyUnits: integer("hourly_units").notNull().default(0),
+  failures: integer("failures").notNull().default(0),
+  openUntil: timestamp("open_until", { withTimezone: true }),
+  generation: uuid("generation").notNull().defaultRandom(),
+}, (t) => [check("ia_guard_singleton", sql`${t.id} = 1`)]);
+
 export const importJobs = pgTable("import_jobs", {
   id: uuid("id").primaryKey().defaultRandom(),
   storeId: uuid("store_id").notNull().references(() => stores.id, { onDelete: "restrict" }),
@@ -373,6 +386,7 @@ export const importJobs = pgTable("import_jobs", {
   leaseToken: uuid("lease_token"),
   leaseExpiresAt: timestamp("lease_expires_at", { withTimezone: true }),
   candidate: jsonb("candidate").$type<import("../modules/ia/contratos").CandidatoImportacaoV1>(),
+  retentionDays: integer("retention_days").notNull().default(30),
   errorCode: varchar("error_code", { length: 80 }),
   productId: uuid("product_id").references(() => products.id, { onDelete: "restrict" }),
   offerId: uuid("offer_id").references(() => offers.id, { onDelete: "restrict" }),
@@ -386,6 +400,7 @@ export const importJobs = pgTable("import_jobs", {
   index("import_jobs_status_created_idx").on(table.status, table.createdAt.desc(), table.id),
   check("import_jobs_url_nonempty", sql`${table.canonicalUrl} ~ '[^[:space:]]'`),
   check("import_jobs_attempts_range", sql`${table.attempts} between 0 and 3`),
+  check("import_jobs_retention_days", sql`${table.retentionDays} between 1 and 30`),
   check("import_jobs_lease_fields", sql`(${table.status} = 'running') = (${table.leaseToken} is not null)
     and (${table.status} = 'running') = (${table.leaseExpiresAt} is not null)`),
   check("import_jobs_error_fields", sql`(${table.status} = 'failed') = (${table.errorCode} is not null)

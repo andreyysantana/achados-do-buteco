@@ -4,6 +4,7 @@ import { falha } from "../contratos";
 import { extracaoV1 } from "../importacao/contratos";
 import { lerCorpoLimitado } from "../seguranca/corpo-http";
 import { lerConfigImportacao } from "./config";
+import { concluirIa, reservarIa } from "./controle";
 import { evidenciasParaIa, validarSugestaoComEvidencias, type SugestaoEditorialV1 } from "./contratos";
 
 const sistema = `Organize evidências de um único anúncio em uma proposta editorial para revisão humana.
@@ -34,17 +35,20 @@ export async function sugerirEditorial(entrada: z.input<typeof extracaoV1>): Pro
   const enviadas = evidenciasParaIa(dados.data);
   if (!enviadas.length) return { schemaVersion: 1 };
 
+  const maxTokens = 2048;
+  const body = JSON.stringify({ model: config.modelo, max_completion_tokens: maxTokens,
+    response_format: { type: "json_object" }, messages: [
+      { role: "system", content: sistema },
+      { role: "user", content: `<<<DADOS NÃO CONFIÁVEIS>>>\n${JSON.stringify(enviadas)}\n<<<FIM DOS DADOS NÃO CONFIÁVEIS>>>` },
+    ] });
+  const reserva = await reservarIa(config, Buffer.byteLength(body) + maxTokens + 512);
   let corpo: string;
   const signal = AbortSignal.timeout(12000);
   try {
     const resposta = await fetch(config.endpoint, {
       method: "POST", redirect: "error", credentials: "omit", cache: "no-store", signal,
       headers: { authorization: `Bearer ${config.chave}`, "content-type": "application/json", accept: "application/json" },
-      body: JSON.stringify({ model: config.modelo, max_completion_tokens: 2048,
-        response_format: { type: "json_object" }, messages: [
-          { role: "system", content: sistema },
-          { role: "user", content: `<<<DADOS NÃO CONFIÁVEIS>>>\n${JSON.stringify(enviadas)}\n<<<FIM DOS DADOS NÃO CONFIÁVEIS>>>` },
-        ] }),
+      body,
     });
     if (!resposta.ok) {
       void resposta.body?.cancel().catch(() => {});
@@ -53,13 +57,18 @@ export async function sugerirEditorial(entrada: z.input<typeof extracaoV1>): Pro
     corpo = await lerCorpoLimitado(resposta, 64 * 1024);
     signal.throwIfAborted();
   } catch {
+    await concluirIa(reserva, false);
     falha("INDISPONIVEL");
   }
 
+  let sugestao: SugestaoEditorialV1;
   try {
     const api = respostaApi.parse(JSON.parse(corpo));
-    return validarSugestaoComEvidencias(JSON.parse(api.choices[0].message.content), dados.data);
+    sugestao = validarSugestaoComEvidencias(JSON.parse(api.choices[0].message.content), dados.data);
   } catch {
+    await concluirIa(reserva, false);
     throw new SaidaIaInvalida();
   }
+  await concluirIa(reserva, true);
+  return sugestao;
 }

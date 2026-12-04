@@ -64,6 +64,18 @@ services:
       ENABLE_CLICK_METRICS: ${ENABLE_CLICK_METRICS:-false}
       DEMO_SEED_ENABLED: ${DEMO_SEED_ENABLED:-false}
       RATE_LIMIT_TRUST_PROXY: ${RATE_LIMIT_TRUST_PROXY:-false}
+      # A porta padrão deste Compose é local; em implantação pública use ingress confiável e true.
+      BUSCA_EXIGIR_PROXY: ${BUSCA_EXIGIR_PROXY:-false}
+      # Importação por URL/IA: só habilita com a flag e as credenciais no .env.
+      IMPORTACAO_IA_ENABLED: ${IMPORTACAO_IA_ENABLED:-false}
+      IA_PROVEDOR: ${IA_PROVEDOR:-openai-compativel}
+      IA_BASE_URL: ${IA_BASE_URL:-https://api.openai.com/v1}
+      IA_API_KEY: ${IA_API_KEY:-}
+      IA_MODELO: ${IA_MODELO:-}
+      IA_MAX_REQ_HORA: ${IA_MAX_REQ_HORA:-30}
+      IA_MAX_REQ_DIA: ${IA_MAX_REQ_DIA:-120}
+      IA_MAX_UNIDADES_HORA: ${IA_MAX_UNIDADES_HORA:-150000}
+      IMPORTACAO_PERFIS_JSON: ${IMPORTACAO_PERFIS_JSON:-}
     ports:
       # Publica apenas em loopback por padrão (uso local seguro).
       - "127.0.0.1:${APP_PORT:-4173}:4173"
@@ -83,6 +95,7 @@ services:
       DATABASE_URL: *database-url
       PRECOS_INTERVALO_MINUTOS: ${PRECOS_INTERVALO_MINUTOS:-720}
       PRECOS_CONCORRENCIA: ${PRECOS_CONCORRENCIA:-2}
+      IMPORTACAO_PERFIS_JSON: ${IMPORTACAO_PERFIS_JSON:-}
 
 volumes:
   db-data:

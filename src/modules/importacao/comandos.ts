@@ -33,10 +33,10 @@ function politicaDaLoja(loja: Loja) {
   return { perfil, politica };
 }
 
-async function iniciar(lojaId: string, url: string, ator: string, token: string) {
+async function iniciar(lojaId: string, url: string, ator: string, token: string, retencaoDias: number) {
   return db.transaction(async (tx) => {
     const [novo] = await tx.insert(importJobs).values({ storeId: lojaId, requestedBy: ator, canonicalUrl: url,
-      status: "running", attempts: 1, leaseToken: token, leaseExpiresAt: expira })
+      status: "running", attempts: 1, leaseToken: token, leaseExpiresAt: expira, retentionDays: retencaoDias })
       .onConflictDoNothing({ target: [importJobs.storeId, importJobs.canonicalUrl], where: aberto }).returning({ id: importJobs.id });
     if (novo) {
       await auditar(tx, ator, novo.id, "importar:iniciado", "COLETA_INICIADA");
@@ -54,7 +54,7 @@ async function iniciar(lojaId: string, url: string, ator: string, token: string)
         return { id: existente.id, executar: false, estado: "failed" } as const;
       }
       await tx.update(importJobs).set({ attempts: existente.attempts + 1, leaseToken: token, leaseExpiresAt: expira,
-        requestedBy: ator, updatedAt: agora }).where(eq(importJobs.id, existente.id));
+        requestedBy: ator, updatedAt: agora, retentionDays: sql`least(${importJobs.retentionDays}, ${retencaoDias})` }).where(eq(importJobs.id, existente.id));
       await auditar(tx, ator, existente.id, "importar:iniciado", "LEASE_RECUPERADO");
       return { id: existente.id, executar: true } as const;
     }
@@ -84,7 +84,7 @@ export async function importarRascunho(args: z.output<typeof entradaImportacao>,
       throw e;
     }
   })();
-  const job = await iniciar(loja.id, url, ator, token);
+  const job = await iniciar(loja.id, url, ator, token, perfil.retencaoDias);
   if (!job.executar) {
     if (job.estado === "failed") falha("INDISPONIVEL");
     if (job.estado === "applied" || job.estado === "rejected") falha("CONFLITO");

@@ -25,7 +25,7 @@ it("limita a 60 por origem, devolve Retry-After e sanitiza falha de banco", asyn
   vi.stubEnv("RATE_LIMIT_TRUST_PROXY", "true");
   buscar.mockResolvedValue({ produtos: [], categorias: [], guias: [] });
   for (let i = 0; i < 60; i++) expect((await GET(request("?q=x", "203.0.113.12"))).status).toBe(200);
-  const limite = await GET(request("?q=x", "203.0.113.12"));
+  const limite = await GET(request("?q=x", "198.51.100.11, ::ffff:203.0.113.12"));
   expect(limite.status).toBe(429);
   expect(Number(limite.headers.get("retry-after"))).toBeGreaterThan(0);
   expect(await limite.json()).toMatchObject({ error: { code: "LIMITE_EXCEDIDO", status: 429 } });
@@ -33,4 +33,13 @@ it("limita a 60 por origem, devolve Retry-After e sanitiza falha de banco", asyn
   const falha = await GET(request("?q=x", "203.0.113.13"));
   expect(falha.status).toBe(503);
   expect(await falha.json()).toEqual({ error: { code: "INDISPONIVEL", status: 503 } });
+});
+
+it("não confia em cabeçalho forjado nem usa balde anônimo no modo público", async () => {
+  vi.stubEnv("BUSCA_EXIGIR_PROXY", "true");
+  vi.stubEnv("RATE_LIMIT_TRUST_PROXY", "false");
+  expect((await GET(request("?q=x", "203.0.113.14"))).status).toBe(503);
+  vi.stubEnv("RATE_LIMIT_TRUST_PROXY", "true");
+  expect((await GET(request("?q=x", "inválido"))).status).toBe(503);
+  expect((await GET(request("?q=x", "203.0.113.14"))).status).toBe(200);
 });

@@ -18,16 +18,19 @@ const perfil = z.strictObject({
   categoriaSlug: slugValido,
   // Referência operacional à autorização da fonte para coletar, reter e, se usada, enviar evidência à IA.
   autorizacaoRef: textoEditorial(200),
+  retencaoDias: z.number().int().min(1).max(30).default(30),
   anuncios: z.array(anuncio).max(200).default([])
     .refine((itens) => new Set(itens.map((item) => item.urlColeta)).size === itens.length),
 });
 const perfis = z.record(uuid, perfil);
 export type PerfilImportacao = z.output<typeof perfil>;
 
-export function perfilImportacao(lojaId: string) {
+export function perfisImportacao() {
   const raw = process.env.IMPORTACAO_PERFIS_JSON;
   if (!raw) return undefined;
   if (Buffer.byteLength(raw) > 256 * 1024) falha("INDISPONIVEL");
-  try { return perfis.parse(JSON.parse(raw))[lojaId]; }
+  try { return perfis.parse(JSON.parse(raw)); }
   catch { falha("INDISPONIVEL"); }
 }
+
+export const perfilImportacao = (lojaId: string) => perfisImportacao()?.[lojaId];
