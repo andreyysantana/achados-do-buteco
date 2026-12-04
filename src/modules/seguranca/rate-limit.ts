@@ -48,13 +48,16 @@ function criarLimites() {
     importar: criarJanelaFixa(5, minuto),
     avisar: criarJanelaFixa(10, minuto),
     saidaOferta: criarJanelaFixa(60, minuto),
+    busca: criarJanelaFixa(60, minuto),
+    mutarAlerta: criarJanelaFixa(15, minuto),
+    listarAlertas: criarJanelaFixa(60, minuto),
   };
 }
 
 // Uma janela por operação, compartilhada somente no processo. Em múltiplas instâncias,
 // usar um store compartilhado com incremento/expiração atômicos (ou limitar no ingress).
 const estado = globalThis as typeof globalThis & { limitesAchados?: ReturnType<typeof criarLimites> };
-export const limitar = estado.limitesAchados ??= criarLimites();
+export const limitar = estado.limitesAchados = { ...criarLimites(), ...estado.limitesAchados };
 
 export function cabecalhosErroHttp(error: unknown) {
   const headers = new Headers({ "Cache-Control": "no-store" });

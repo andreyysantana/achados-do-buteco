@@ -21,6 +21,7 @@ export async function criarAlertaPreco(input: z.input<typeof entradaNovoAlerta>)
   return resultado(async () => {
     await validarOrigemMutacao();
     const { id } = await exigirMembro();
+    limitar.mutarAlerta(id);
     const args = validar(entradaNovoAlerta, input);
     return db.transaction((tx) => gravarAlerta(tx, id, args));
   });
@@ -30,6 +31,7 @@ async function mutarAlerta(input: unknown, acao: "editar" | "cancelar" | "ler") 
   return resultado(async () => {
     await validarOrigemMutacao();
     const { id } = await exigirMembro();
+    limitar.mutarAlerta(id);
     if (acao === "editar") {
       const { alertaId, alvoCentavos } = validar(entradaEditarAlerta, input);
       return db.transaction((tx) => alterarAlerta(tx, id, alertaId, { alvoCentavos }));
@@ -44,7 +46,9 @@ export async function cancelarAlertaPreco(input: z.input<typeof entradaAlerta>) 
 export async function marcarAlertaPrecoLido(input: z.input<typeof entradaAlerta>) { return mutarAlerta(input, "ler"); }
 export async function listarAlertasPreco(input: z.input<typeof filtroAlertas> = {}) {
   return resultado(async () => {
+    await validarOrigemMutacao();
     const { id } = await exigirMembro();
+    limitar.listarAlertas(id);
     const { pagina } = validar(filtroAlertas, input);
     return db.transaction((tx) => alertasDaConta(tx, id, pagina), { accessMode: "read only", isolationLevel: "repeatable read" });
   });

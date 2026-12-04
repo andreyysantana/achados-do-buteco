@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { AlternarTema } from "./alternar-tema";
+import { BuscaGlobal } from "./busca-global";
 import { Icone } from "./icones";
 import { Sair } from "./sair";
 import { iniciais } from "@/lib/formato";
@@ -100,6 +101,7 @@ export function CabecalhoPublico({
         </nav>
 
         <div className="header-acoes">
+          <BuscaGlobal />
           <span className="desktop-apenas">
             <AlternarTema />
           </span>

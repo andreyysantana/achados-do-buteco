@@ -2,13 +2,41 @@ import Link from "next/link";
 
 import { Icone } from "./icones";
 import { Selo } from "./ui";
-import type { ProdutoPublico } from "@/modules/catalogo";
+import { moeda } from "@/lib/formato";
+import type { ProdutoCard, ProdutoPublico } from "@/modules/catalogo";
 
-export function CartaoProduto({ produto }: { produto: ProdutoPublico }) {
+const seloRotulo = {
+  menor_preco: { texto: "Menor preço", tom: "sucesso" as const, icone: "estrela" as const },
+  encerrada: { texto: "Oferta encerrada", tom: "perigo" as const, icone: "relogio" as const },
+  em_promocao: { texto: "Em promoção", tom: "marca" as const, icone: "brilho" as const },
+};
+
+const estadoRotulo = {
+  ativa: "Oferta ativa",
+  em_revisao: "Oferta em revisão",
+  encerrada: "Sem oferta ativa",
+  sem_ofertas: "Sem ofertas",
+};
+
+function ehCard(produto: ProdutoPublico | ProdutoCard): produto is ProdutoCard {
+  return "melhorOferta" in produto;
+}
+
+export function CartaoProduto({ produto }: { produto: ProdutoPublico | ProdutoCard }) {
+  const card = ehCard(produto) ? produto : null;
+  const oferta = card?.melhorOferta ?? null;
+  const preco = oferta?.precoAtualCentavos ?? null;
+  const selo = card?.selo ? seloRotulo[card.selo] : null;
+
   return (
     <article className="card card-link">
       <div className="card-topo">
         <span className="t-caption subtle">{produto.categoria.nome}</span>
+        {selo ? (
+          <Selo tom={selo.tom} icone={selo.icone}>
+            {selo.texto}
+          </Selo>
+        ) : null}
       </div>
       <div className="card-imagem">
         {produto.imagemUrl ? (
@@ -27,9 +55,33 @@ export function CartaoProduto({ produto }: { produto: ProdutoPublico }) {
           {produto.titulo}
         </Link>
       </h3>
-      <p className="card-texto mt-8">{produto.recomendacao}</p>
+      {preco !== null ? (
+        <p className="card-preco mt-8">
+          <span className="preco-heroi">{moeda(preco)}</span>
+          {oferta?.condicao ? (
+            <span className="t-caption subtle"> à vista</span>
+          ) : null}
+        </p>
+      ) : (
+        <p className="card-texto mt-8">{produto.recomendacao}</p>
+      )}
+      {card ? (
+        <p className="t-caption subtle mt-8">
+          {preco === null
+            ? estadoRotulo[card.estadoOferta]
+            : oferta?.loja
+              ? `em ${oferta.loja.nome}`
+              : null}
+        </p>
+      ) : null}
       <div className="card-rodape">
-        <Selo icone="loja">Ver ofertas</Selo>
+        <Selo icone={preco !== null ? "loja" : "olho"}>
+          {preco !== null
+            ? "Ver oferta"
+            : card?.estadoOferta === "em_revisao"
+              ? "Em revisão"
+              : "Ver detalhes"}
+        </Selo>
         <span className="t-caption subtle" aria-hidden="true">
           <Icone nome="direita" size={14} />
         </span>

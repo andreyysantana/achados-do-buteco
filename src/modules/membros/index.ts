@@ -7,6 +7,8 @@ import { iso, leitura, offset, paginaValida, tamanhoPagina, validar } from "../c
 import { exigirMembro } from "../identidade";
 import { estadoSugestao } from "../moderacao/revisao";
 export { definirFavorito, sugerirProduto, avisarOfertaEncerrada } from "./actions";
+export { criarAlertaPreco, editarAlertaPreco, cancelarAlertaPreco, listarAlertasPreco, marcarAlertaPrecoLido } from "./actions";
+export type { AlertaPreco, ListaAlertasPreco, NovoAlertaPreco, EditarAlertaPreco, IdAlertaPreco } from "./alertas";
 
 const paginacao = z.strictObject({ pagina: paginaValida });
 export async function minhaArea() {

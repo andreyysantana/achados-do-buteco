@@ -9,6 +9,11 @@ import { aVista, horaMs } from "../precos/veredito";
 export const entradaNovoAlerta = z.strictObject({ varianteId: uuid, alvoCentavos: inteiroPositivo });
 export const entradaAlerta = z.strictObject({ alertaId: uuid });
 export const entradaEditarAlerta = entradaAlerta.extend({ alvoCentavos: inteiroPositivo });
+export type NovoAlertaPreco = z.input<typeof entradaNovoAlerta>;
+export type EditarAlertaPreco = z.input<typeof entradaEditarAlerta>;
+export type IdAlertaPreco = z.input<typeof entradaAlerta>;
+export type AlertaPreco = ReturnType<typeof publicarAlerta>;
+export type ListaAlertasPreco = Awaited<ReturnType<typeof alertasDaConta>>;
 const ativo = sql`status = 'active'`;
 const agora = sql`clock_timestamp()`;
 
