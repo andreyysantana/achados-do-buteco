@@ -26,7 +26,7 @@ const stores = [
   {
     name: "Mercado Livre",
     identifier: "mercado-livre",
-    allowedHosts: ["mercadolivre.com.br", "mercadolivre.com"],
+    allowedHosts: ["mercadolivre.com.br", "www.mercadolivre.com.br", "produto.mercadolivre.com.br", "mercadolivre.com"],
   },
   {
     name: "Amazon",
