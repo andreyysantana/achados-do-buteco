@@ -73,6 +73,8 @@ function criarLimites() {
     buscaGlobal: criarJanelaFixa(600, minuto),
     mutarAlerta: criarJanelaFixa(15, minuto),
     listarAlertas: criarJanelaFixa(60, minuto),
+    mlLookup: criarJanelaFixa(30, minuto),
+    mlOAuth: criarJanelaFixa(10, minuto),
   };
 }
 

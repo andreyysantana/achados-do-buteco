@@ -279,6 +279,8 @@ export const offers = pgTable(
     installmentsMax: integer("installments_max"),
     installmentCents: integer("installment_cents"),
     availability: offerAvailabilityEnum("availability").notNull().default("unknown"),
+    externalProvider: varchar("external_provider", { length: 40 }),
+    externalProductId: varchar("external_product_id", { length: 80 }),
     lastCheckedAt: timestamp("last_checked_at", { withTimezone: true }),
     version: integer("version").notNull().default(1),
     status: offerStatusEnum("status").notNull().default("draft"),
@@ -357,6 +359,33 @@ export const priceObservations = pgTable(
     )`),
   ],
 );
+
+// ---------------------------------------------------------------------------
+// Mercado Livre (feature atras da flag ML_ENABLED)
+// ---------------------------------------------------------------------------
+
+// Linha unica trocavel: reconectar sobrescreve a mesma credencial atomicamente.
+export const mlCredenciais = pgTable("ml_credenciais", {
+  id: integer("id").primaryKey(),
+  mlUserId: varchar("ml_user_id", { length: 80 }).notNull(),
+  mlNickname: varchar("ml_nickname", { length: 120 }),
+  accessTokenEnc: text("access_token_enc").notNull(),
+  refreshTokenEnc: text("refresh_token_enc").notNull(),
+  accessExpiresAt: timestamp("access_expires_at", { withTimezone: true }).notNull(),
+  refreshExpiresAt: timestamp("refresh_expires_at", { withTimezone: true }),
+  scope: varchar("scope", { length: 200 }),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+}, (table) => [
+  check("ml_credenciais_singleton", sql`${table.id} = 1`),
+  check("ml_credenciais_tokens_nonempty", sql`btrim(${table.accessTokenEnc}) <> '' and btrim(${table.refreshTokenEnc}) <> ''`),
+  check("ml_credenciais_user_nonempty", sql`btrim(${table.mlUserId}) <> ''`),
+  check("ml_credenciais_dates", sql`${table.updatedAt} >= ${table.createdAt}`),
+]);
 
 // ---------------------------------------------------------------------------
 // Importacao e alertas

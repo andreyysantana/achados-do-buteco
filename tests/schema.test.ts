@@ -21,6 +21,10 @@ const expectedTables = [
   "offer_reports",
   "moderation_events",
   "offer_click_counts",
+  "ia_guard",
+  "import_jobs",
+  "price_alerts",
+  "ml_credenciais",
 ];
 
 describe("schema do banco", () => {

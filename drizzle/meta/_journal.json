@@ -43,6 +43,13 @@
       "when": 1796353132105,
       "tag": "0005_guard_ia_retencao",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796520150591,
+      "tag": "0006_talented_aqueduct",
+      "breakpoints": true
     }
   ]
 }
