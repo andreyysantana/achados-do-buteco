@@ -8,9 +8,19 @@ import { Icone } from "../icones";
 import { Selo } from "../ui";
 import { useOfertaVersao } from "./oferta-versao";
 import { dataHora, moeda } from "@/lib/formato";
+import { interpretarLinkMercadoLivre } from "@/lib/ml-link";
 import type { OfertaAdmin } from "@/modules/moderacao";
 import { salvarOferta } from "@/modules/moderacao/actions";
 import type { EntradaEditarOferta } from "@/modules/ofertas/comandos";
+
+type PreviewMl = {
+  title: string | null;
+  price: number | null;
+  originalPrice: number | null;
+  discountPercent: number | null;
+  image: string | null;
+  productUrl: string | null;
+};
 
 type Loja = { id: string; nome: string; ativa: boolean };
 type Variante = { id: string; nome: string; produtoTitulo: string };
@@ -69,6 +79,68 @@ export function OfertaForm({
   const [erros, setErros] = useState<Record<string, string[]>>({});
   const [mensagem, setMensagem] = useState<string | null>(null);
   const [pendente, iniciar] = useTransition();
+
+  const [linkMl, setLinkMl] = useState("");
+  const [avisoMl, setAvisoMl] = useState<string | null>(null);
+  const [previewMl, setPreviewMl] = useState<PreviewMl | null>(null);
+  const [buscandoMl, setBuscandoMl] = useState(false);
+
+  // Interpreta o link colado (do Hub de Afiliados ou a página do produto) e tenta
+  // preencher o preview via API. Se o ML bloquear a leitura automática, ainda
+  // aproveitamos do próprio link o id do anúncio e a URL de afiliado.
+  async function importarLinkMl() {
+    setAvisoMl(null);
+    setPreviewMl(null);
+    const link = linkMl.trim();
+    if (!link) {
+      setAvisoMl("Cole o link do Mercado Livre (produto ou link de afiliado).");
+      return;
+    }
+    const info = interpretarLinkMercadoLivre(link);
+    if (!info.urlAfiliada && !info.anuncioRef && !info.pareceAfiliado) {
+      if (!/mercadolivre|mercadolibre/i.test(link)) {
+        setAvisoMl("Esse link não parece ser do Mercado Livre.");
+        return;
+      }
+    }
+    if (info.urlAfiliada) setUrlAfiliada(info.urlAfiliada);
+    if (info.anuncioRef) setAnuncioRef(info.anuncioRef);
+    if (info.pareceAfiliado && !rotuloAfiliado.trim()) {
+      setRotuloAfiliado("Link de afiliado Mercado Livre");
+    }
+    const preencheu = Boolean(info.urlAfiliada || info.anuncioRef);
+    setBuscandoMl(true);
+    try {
+      const resposta = await fetch("/api/mercadolivre/lookup", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ url: info.urlAfiliada ?? link }),
+      });
+      if (resposta.ok) {
+        const dados = (await resposta.json()) as { dados?: PreviewMl; fonte?: string };
+        if (dados.dados) setPreviewMl(dados.dados);
+        if (!preencheu && dados.dados?.productUrl) {
+          const doPreview = interpretarLinkMercadoLivre(dados.dados.productUrl);
+          if (doPreview.anuncioRef && !anuncioRef) setAnuncioRef(doPreview.anuncioRef);
+        }
+      } else {
+        setAvisoMl(
+          preencheu
+            ? "Preenchi o que deu a partir do link. A leitura automática está indisponível (o Mercado Livre bloqueia o servidor); confirme os dados na loja."
+            : "Não foi possível ler os dados automaticamente. O Mercado Livre bloqueia a leitura pelo servidor — preencha manualmente e use seu link no campo URL afiliada.",
+        );
+      }
+    } catch {
+      setAvisoMl(
+        preencheu
+          ? "Preenchi o que deu a partir do link; não consegui falar com o serviço de leitura."
+          : "Não consegui falar com o serviço de leitura. Preencha os dados manualmente.",
+      );
+    } finally {
+      setBuscandoMl(false);
+    }
+  }
 
   const travada = oferta?.estado === "encerrada";
   const parcelamento =
@@ -163,6 +235,63 @@ export function OfertaForm({
           <p className="t-small">{mensagem}</p>
         </div>
       ) : null}
+
+      <fieldset className="fieldset">
+        <legend>Importar do Mercado Livre</legend>
+        <p className="field-dica" style={{ marginTop: 0 }}>
+          Cole o link do produto ou o link de afiliado (Hub de Afiliados). O link
+          de afiliado preenche a URL afiliada; o id do anúncio (MLB) é extraído do
+          link do produto.
+        </p>
+        <div className="linha" style={{ gap: "var(--space-8)", alignItems: "flex-end" }}>
+          <div className="field" style={{ flex: 1 }}>
+            <label htmlFor="oferta-ml-link">Link do Mercado Livre</label>
+            <input
+              id="oferta-ml-link"
+              type="url"
+              className="input"
+              value={linkMl}
+              onChange={(e) => setLinkMl(e.target.value)}
+              placeholder="https://www.mercadolivre.com.br/..."
+              disabled={travada || buscandoMl}
+            />
+          </div>
+          <button
+            type="button"
+            className="btn btn-secundario"
+            onClick={importarLinkMl}
+            disabled={travada || buscandoMl}
+            aria-busy={buscandoMl}
+          >
+            <Icone nome="busca" size={16} /> {buscandoMl ? "Buscando…" : "Buscar dados"}
+          </button>
+        </div>
+        {avisoMl ? (
+          <div className="estado-aviso mt-8" role="status">
+            <Icone nome="info" size={16} />
+            <p className="t-small">{avisoMl}</p>
+          </div>
+        ) : null}
+        {previewMl ? (
+          <div className="card mt-8" style={{ padding: "var(--space-12)" }}>
+            <div className="linha" style={{ gap: "var(--space-12)", alignItems: "center" }}>
+              {previewMl.image ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={previewMl.image} alt="" width={64} height={64} style={{ borderRadius: 8, objectFit: "cover" }} />
+              ) : null}
+              <div className="pilha" style={{ gap: 2, minWidth: 0 }}>
+                <span className="t-small" style={{ fontWeight: 600 }}>
+                  {previewMl.title ?? "Sem título"}
+                </span>
+                <span className="t-caption subtle">
+                  {previewMl.price != null ? moeda(previewMl.price) : "Preço indisponível"}
+                  {previewMl.discountPercent != null ? ` · ${previewMl.discountPercent}% off` : ""}
+                </span>
+              </div>
+            </div>
+          </div>
+        ) : null}
+      </fieldset>
 
       <div className="grade-form">
         <div className="field">

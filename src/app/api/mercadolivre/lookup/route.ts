@@ -12,6 +12,8 @@ export async function POST(request: Request) {
     await validarOrigemMutacao();
     const ator = await exigirModerador();
     limitar.mlLookup(ator.id);
+    // Em modo público, a config pode estar ligada sem OAuth. Sem ML_ENABLED,
+    // recusamos cedo para não gastar a requisição.
     const config = lerConfigMl();
     if (!config.habilitada) falha("INDISPONIVEL");
     let corpo: unknown;
