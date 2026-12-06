@@ -76,3 +76,9 @@ export function iniciais(nome: string): string {
 export function tituloCurto(texto: string, max = 60): string {
   return texto.length > max ? `${texto.slice(0, max - 1)}…` : texto;
 }
+
+export function formatarTagExibicao(tag: string): string {
+  const texto = tag.replace(/[-_]+/g, " ").trim();
+  if (!texto) return tag;
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+}

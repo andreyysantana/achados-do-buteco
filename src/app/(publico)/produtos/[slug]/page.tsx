@@ -18,7 +18,13 @@ import {
 } from "@/components/ui";
 import { db, schema } from "@/db";
 import { tentar } from "@/lib/acesso";
-import { data, dataHora, moeda, rotuloCondicao } from "@/lib/formato";
+import {
+  data,
+  dataHora,
+  formatarTagExibicao,
+  moeda,
+  rotuloCondicao,
+} from "@/lib/formato";
 import { obterProduto } from "@/modules/catalogo";
 import { erroContrato, urlHttps } from "@/modules/contratos";
 import { exigirAcesso, usuarioAtual } from "@/modules/identidade";
@@ -584,17 +590,26 @@ export default async function ProdutoPage({
             ) : null}
             <p className="t-small muted mt-8">{produto.recomendacao}</p>
             {produto.tags.length ? (
-              <div className="chips mt-12" aria-label="Tags do produto">
-                {produto.tags.map((tag) => (
-                  <Link
-                    key={tag}
-                    href={`/produtos?q=${encodeURIComponent(tag)}`}
-                    className="chip"
-                  >
-                    {tag}
-                  </Link>
-                ))}
-              </div>
+              <ul
+                className="chips chips-tags mt-16"
+                aria-label="Tags do produto"
+              >
+                {produto.tags.map((tag) => {
+                  const rotulo = formatarTagExibicao(tag);
+                  return (
+                    <li key={tag}>
+                      <Link
+                        href={`/produtos?q=${encodeURIComponent(tag)}`}
+                        className="chip chip-tag"
+                        aria-label={`Ver produtos com a tag ${rotulo}`}
+                      >
+                        <Icone nome="tag" size={13} className="chip-icone" />
+                        <span>{rotulo}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
             ) : null}
           </Card>
 

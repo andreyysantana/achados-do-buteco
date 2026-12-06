@@ -140,6 +140,14 @@ const caminhos = {
     </>
   ),
   voltar: <path d="M9 14 4 9l5-5M4 9h11a5 5 0 0 1 0 10h-1" />,
+  tag: (
+    <>
+      <path d="M4 9h16" />
+      <path d="M4 15h16" />
+      <path d="M10 3 8 21" />
+      <path d="M16 3l-2 18" />
+    </>
+  ),
 } as const;
 
 export type NomeIcone = keyof typeof caminhos;
