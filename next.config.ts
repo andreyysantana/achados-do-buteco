@@ -11,6 +11,7 @@ const csp = [
   `connect-src 'self'${producao ? "" : " ws: wss:"}`,
   "object-src 'none'",
   "frame-src 'none'",
+  "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",
 ].join("; ");
@@ -31,6 +32,8 @@ const nextConfig: NextConfig = {
         source: "/:path*",
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
+          // Anti-framing em todas as rotas (o site não deve ser embutido).
+          { key: "X-Frame-Options", value: "DENY" },
           // Vale também para as imagens nativas (<img>), sem alteração nos componentes.
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },

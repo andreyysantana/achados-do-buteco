@@ -7,8 +7,13 @@ import { chaveRequisicao, limitar } from "@/modules/seguranca/rate-limit";
 
 export const dynamic = "force-dynamic";
 
-const destinoAdmin = (request: Request, params: Record<string, string>) =>
-  new URL(`/admin?${new URLSearchParams(params)}`, request.url);
+const destinoAdmin = (params: Record<string, string>) =>
+  `/admin?${new URLSearchParams(params).toString()}`;
+
+// 303 com Location relativo: o navegador resolve contra o host/porta público da
+// requisição, sem vazar a origem interna do container (0.0.0.0/HOSTNAME).
+const redirect = (location: string) =>
+  new Response(null, { status: 303, headers: { "Cache-Control": "no-store", Location: location } });
 
 export async function GET(request: Request) {
   try {
@@ -20,7 +25,7 @@ export async function GET(request: Request) {
     const erroMl = url.searchParams.get("error");
     if (erroMl) {
       const motivo = erroMl === "access_denied" ? "acesso_negado" : "oauth_erro";
-      return Response.redirect(destinoAdmin(request, { ml: motivo }), 303);
+      return redirect(destinoAdmin({ ml: motivo }));
     }
     const code = url.searchParams.get("code");
     const state = url.searchParams.get("state");
@@ -39,11 +44,11 @@ export async function GET(request: Request) {
       refreshExpiresAt: null,
       scope: tokens.scope ?? "read offline_access",
     });
-    return Response.redirect(destinoAdmin(request, { ml: "conectado" }), 303);
+    return redirect(destinoAdmin({ ml: "conectado" }));
   } catch (error) {
     const e = erroContrato(error);
     // Nunca vaza detalhes do provedor; apenas o codigo de contrato no redirect.
-    return Response.redirect(destinoAdmin(request, { ml: `erro_${e.code.toLowerCase()}` }), 303);
+    return redirect(destinoAdmin({ ml: `erro_${e.code.toLowerCase()}` }));
   }
 }
 
