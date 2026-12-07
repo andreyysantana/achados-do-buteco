@@ -11,6 +11,8 @@ import { aVista, semVeredito } from "../precos/veredito";
 import { ordenarCompra, projetarOfertas, type OfertaVitrine } from "../precos/vitrine";
 import { relevanciaProduto } from "./busca";
 import { camposProduto, categoriaPublica, produtoPublico, variantePublica } from "./projecao";
+import { estadoOfertaPublico } from "./publico";
+export type { EstadoOfertaPublico } from "./publico";
 export type { ProdutoPublico } from "./projecao";
 
 const produtosPublicados = eq(products.status, "published");
@@ -36,11 +38,14 @@ async function montarCards(banco: Banco, rows: Awaited<ReturnType<typeof consult
     const ofertas = porProduto.get(produto.id) ?? [];
     const melhor = ordenarCompra(ofertas)[0];
     const melhorOferta = melhor ? ofertaCard(melhor) : null;
-    const estadoOferta = ofertas.some((o) => o.estado === "ativa") ? "ativa" : ofertas.some((o) => o.estado === "em_revisao") ? "em_revisao" :
-      ofertas.some((o) => o.estado === "encerrada") ? "encerrada" : "sem_ofertas";
+    // O payload público não expõe estados editoriais internos: só há oferta
+    // "ativa" ou "sem_ofertas". O selo "encerrada" continua sendo um selo
+    // público legítimo (badge de oferta encerrada), calculado à parte.
+    const estadoOferta = estadoOfertaPublico(ofertas.map((o) => o.estado));
+    const semOfertaAtiva = estadoOferta === "sem_ofertas" && ofertas.some((o) => o.estado === "encerrada");
     // O modelo não contém promoção verificada; cupom ou oferta ativa não comprovam desconto.
     const selo: SeloOferta | null = melhorOferta?.veredito.estado === "novo_minimo" || melhorOferta?.veredito.estado === "no_minimo" ? "menor_preco" :
-      estadoOferta === "encerrada" ? "encerrada" : null;
+      semOfertaAtiva ? "encerrada" : null;
     return { ...produto, melhorOferta, estadoOferta, selo, url: melhor ? `${produto.url}?variante=${melhor.varianteId}` : produto.url };
   });
 }

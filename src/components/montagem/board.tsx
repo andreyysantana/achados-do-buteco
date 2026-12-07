@@ -102,9 +102,7 @@ function SeletorSlot({
               </span>
             ) : (
               <span className="t-caption subtle">
-                {escolhido.estadoOferta === "em_revisao"
-                  ? "Oferta em revisão"
-                  : "Sem oferta ativa no momento"}
+                Sem oferta ativa no momento
               </span>
             )}
             <span className="linha">

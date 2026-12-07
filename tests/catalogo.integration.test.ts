@@ -104,8 +104,13 @@ describe.skipIf(!process.env.DATABASE_URL || process.env.DEMO_SEED_ENABLED !== "
       expect((await listarFavoritos()).total).toBe(1);
       sucesso(await transicionarOferta({ id: ofertaId, versao: 2, destino: "em_revisao", motivo: "Verificação" }));
       const suspensa = await rota();
-      expect(suspensa.status).toBe(409);
+      // Não revelar existência de oferta inativa: 404 igual ao inexistente.
+      expect(suspensa.status).toBe(404);
       expect(suspensa.headers.get("location")).toBeNull();
+      const inexistente = await saida(new Request("https://catalogo.example/api/ofertas/a1b2c3d4-0000-4000-8000-000000000000/saida"), {
+        params: Promise.resolve({ id: "a1b2c3d4-0000-4000-8000-000000000000" }),
+      });
+      expect(inexistente.status).toBe(suspensa.status);
 
       for (let i = 0; i < 4; i++) expect(await sugerirProduto({ descricao: "" })).toMatchObject({ error: { status: 400 } });
       expect(await sugerirProduto({ descricao: "Sugestão excedente" })).toMatchObject({ ok: false, error: { code: "LIMITE_EXCEDIDO", status: 429 } });

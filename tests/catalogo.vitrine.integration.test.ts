@@ -68,7 +68,9 @@ describe.skipIf(!dsn)("busca e vitrine sobre PostgreSQL descartável", () => {
       const card = vitrine.find((p) => p.id === promo.id);
       expect(card).toMatchObject({ selo: "menor_preco", url: `/produtos/${promo.slug}?variante=${var1.id}`, melhorOferta: {
         id: a.id, precoAtualCentavos: 1000, couponCode: "ATUAL", availability: "in_stock", veredito: { estado: "novo_minimo" } } });
-      expect(vitrine.find((p) => p.id === apenasEncerrado.id)).toMatchObject({ selo: "encerrada", melhorOferta: null });
+      expect(vitrine.find((p) => p.id === apenasEncerrado.id)).toMatchObject({ selo: "encerrada", melhorOferta: null, estadoOferta: "sem_ofertas" });
+      // Payload público não expõe estados editoriais internos.
+      expect(vitrine.every((p) => p.estadoOferta === "ativa" || p.estadoOferta === "sem_ofertas")).toBe(true);
       expect((await home()).produtosRecentes.every((p) => "melhorOferta" in p)).toBe(true);
       expect((await listarProdutos({ loja: lojas[1].identifier })).itens).toEqual([expect.objectContaining({ melhorOferta: expect.objectContaining({ id: b.id, couponCode: null, precoAtualCentavos: 2000 }) })]);
 

@@ -21,9 +21,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     if (new URL(request.url).search) falha("ENTRADA_INVALIDA");
     const agora = new Date();
     const contexto = await obterContextoOferta(id);
+    // Não revelar existência de oferta inativa/não elegível: mesma resposta
+    // (404) para inexistente, não visível, inativa ou sem link válido.
     if (!contexto || !await ofertaVisivel(db, contexto, agora)) falha("NAO_ENCONTRADO");
-    if (contexto.oferta.status !== "active" || !contexto.loja.isActive) falha("CONFLITO");
-    if (!podeComprar(contexto)) falha("REGRA_INVALIDA");
+    if (contexto.oferta.status !== "active" || !contexto.loja.isActive) falha("NAO_ENCONTRADO");
+    if (!podeComprar(contexto)) falha("NAO_ENCONTRADO");
     if (process.env.ENABLE_CLICK_METRICS === "true" && !/prefetch/i.test(`${request.headers.get("purpose")} ${request.headers.get("sec-purpose")}`)) {
       const counts = schema.offerClickCounts;
       try {

@@ -12,8 +12,6 @@ const seloRotulo = {
 
 const estadoRotulo = {
   ativa: "Oferta ativa",
-  em_revisao: "Oferta em revisão",
-  encerrada: "Sem oferta ativa",
   sem_ofertas: "Sem ofertas",
 };
 
@@ -79,11 +77,7 @@ export function CartaoProduto({ produto }: { produto: ProdutoPublico | ProdutoCa
       ) : null}
       <div className="card-rodape">
         <Selo icone={preco !== null ? "loja" : "olho"}>
-          {preco !== null
-            ? "Ver oferta"
-            : card?.estadoOferta === "em_revisao"
-              ? "Em revisão"
-              : "Ver detalhes"}
+          {preco !== null ? "Ver oferta" : "Ver detalhes"}
         </Selo>
         <span className="t-caption subtle" aria-hidden="true">
           <Icone nome="direita" size={14} />

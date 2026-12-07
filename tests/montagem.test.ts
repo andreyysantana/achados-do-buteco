@@ -8,6 +8,7 @@ const { montarMontagem } = await import("../src/modules/montagem");
 const { SLOTS } = await import("../src/modules/montagem/slots");
 const { lerSelecaoMontagem } = await import("../src/modules/montagem/selecao");
 const { ofertasDisponiveis, urlSaidaOferta } = await import("../src/modules/montagem/ofertas");
+const { estadoOfertaPublico } = await import("../src/modules/catalogo/publico");
 
 type Card = Awaited<ReturnType<typeof listarCardsPorCategorias>>[number];
 type EstadoOferta = Card["estadoOferta"];
@@ -125,23 +126,32 @@ describe("montarMontagem", () => {
 describe("disponibilidade de oferta (Ver oferta / Abrir todas)", () => {
   it("só expõe urlSaida para oferta ativa com melhor oferta", () => {
     expect(urlSaidaOferta(card("cpu", "cpu-1", 100000, "ativa"))).toBe("/api/ofertas/oferta-cpu-1/saida");
-    expect(urlSaidaOferta(card("cpu", "cpu-1", 100000, "em_revisao"))).toBeNull();
-    expect(urlSaidaOferta(card("cpu", "cpu-1", 100000, "encerrada"))).toBeNull();
     expect(urlSaidaOferta(card("cpu", "cpu-1", 100000, "sem_ofertas"))).toBeNull();
     expect(urlSaidaOferta(card("cpu", "cpu-1", null, "ativa"))).toBeNull();
     expect(urlSaidaOferta(null)).toBeNull();
   });
 
-  it("exclui em revisão e encerrada da lista de 'Abrir todas as ofertas'", () => {
+  it("exclui itens sem oferta ativa da lista de 'Abrir todas as ofertas'", () => {
     const selecionados = {
       cpu: card("cpu", "cpu-1", 100000, "ativa"),
-      "placa-mae": card("placa-mae", "placa-mae-1", 80000, "em_revisao"),
-      memoria: card("memoria", "memoria-1", 30000, "encerrada"),
+      "placa-mae": card("placa-mae", "placa-mae-1", 80000, "sem_ofertas"),
+      memoria: card("memoria", "memoria-1", 30000, "sem_ofertas"),
       ssd: card("ssd", "ssd-1", 40000, "sem_ofertas"),
     };
 
     const disponiveis = ofertasDisponiveis(selecionados);
     expect(disponiveis.map((c) => c.id)).toEqual(["cpu-1"]);
+  });
+});
+
+describe("estadoOfertaPublico", () => {
+  it("neutraliza estados editoriais internos: só 'ativa' ou 'sem_ofertas'", () => {
+    expect(estadoOfertaPublico(["ativa"])).toBe("ativa");
+    expect(estadoOfertaPublico(["ativa", "em_revisao"])).toBe("ativa");
+    expect(estadoOfertaPublico(["em_revisao"])).toBe("sem_ofertas");
+    expect(estadoOfertaPublico(["encerrada"])).toBe("sem_ofertas");
+    expect(estadoOfertaPublico(["em_revisao", "encerrada"])).toBe("sem_ofertas");
+    expect(estadoOfertaPublico([])).toBe("sem_ofertas");
   });
 });
 
