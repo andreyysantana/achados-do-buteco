@@ -2014,10 +2014,198 @@ button.nav-link {
 }
 
 /* ---------------------------------------------------------------------------
+ * Montagem de PC
+ * ------------------------------------------------------------------------- */
+
+.montagem-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  gap: var(--space-24) var(--space-32);
+  align-items: start;
+}
+
+.montagem-principal {
+  min-width: 0;
+}
+
+.montagem-board {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-16);
+}
+
+.montagem-slot {
+  min-width: 0;
+}
+
+.montagem-slot-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  margin-bottom: var(--space-12);
+}
+
+.montagem-slot .select {
+  width: 100%;
+}
+
+.montagem-slot-escolhido {
+  display: flex;
+  gap: var(--space-12);
+  margin-top: var(--space-12);
+  padding: var(--space-12);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-raised);
+}
+
+.montagem-slot-imagem {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--text-subtle);
+  overflow: hidden;
+}
+
+.montagem-slot-imagem img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.montagem-slot-info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.montagem-slot-info .titulo {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--text-default);
+  overflow-wrap: anywhere;
+}
+
+.montagem-slot-preco {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--price);
+}
+
+.montagem-vazio {
+  margin-top: var(--space-12);
+}
+
+.montagem-ver-oferta {
+  margin-top: var(--space-12);
+}
+
+.montagem-painel {
+  position: sticky;
+  top: calc(var(--site-header-height) + 1px + var(--space-24));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  min-width: 0;
+}
+
+.montagem-resumo-lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.montagem-resumo-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-12);
+  padding-bottom: var(--space-12);
+  border-bottom: 1px solid var(--border-default);
+}
+
+.montagem-resumo-item:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.montagem-resumo-preco {
+  flex: none;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--price);
+}
+
+.montagem-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-12);
+  padding-top: var(--space-12);
+  border-top: 1px solid var(--border-default);
+}
+
+.montagem-copiar {
+  display: block;
+}
+
+.montagem-dicas-lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  margin-bottom: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.montagem-dica {
+  display: flex;
+  gap: var(--space-8);
+  align-items: flex-start;
+}
+
+.montagem-dica-icone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-raised);
+  color: var(--brand-orange-text);
+}
+
+/* ---------------------------------------------------------------------------
  * Responsivo
  * ------------------------------------------------------------------------- */
 
 @media (max-width: 1180px) {
+  .montagem-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .montagem-painel {
+    position: static;
+  }
+
   .grid-produtos {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -2038,6 +2226,10 @@ button.nav-link {
 @media (max-width: 760px) {
   html {
     --site-header-height: 60px;
+  }
+
+  .montagem-board {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .container,

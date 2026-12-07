@@ -47,11 +47,24 @@ async function montarCards(banco: Banco, rows: Awaited<ReturnType<typeof consult
 
 export type ProdutoCard = Awaited<ReturnType<typeof montarCards>>[number];
 
+export async function listarCardsPorCategorias(slugs: readonly string[], banco: Banco = db): Promise<ProdutoCard[]> {
+  noStore();
+  const alvos = [...new Set(slugs)];
+  if (!alvos.length) return [];
+  const rows = await consultaProduto(banco).where(and(produtosPublicados, inArray(categories.slug, alvos)))
+    .orderBy(ordenacao, products.id);
+  return montarCards(banco, rows);
+}
+
 export async function home() {
   noStore();
   return leitura(() => db.transaction(async (tx) => {
     const guia = await guiaDestaque(tx);
-    const cats = await tx.select().from(categories).orderBy(categories.sortOrder, categories.id);
+    // Categorias sem produto publicado ficam ocultas na vitrine pública
+    // (ex.: slots de montagem ainda vazios), mas continuam visíveis no admin.
+    const cats = await tx.select().from(categories).where(exists(
+      tx.select({ one: sql`1` }).from(products).where(and(eq(products.categoryId, categories.id), produtosPublicados)),
+    )).orderBy(categories.sortOrder, categories.id);
     const recentes = await consultaProduto(tx).where(produtosPublicados).orderBy(ordenacao, products.id).limit(8);
     return { guiaDestaque: guia, categorias: cats.map(categoriaPublica), produtosRecentes: await montarCards(tx, recentes) };
   }, { accessMode: "read only", isolationLevel: "repeatable read" }));

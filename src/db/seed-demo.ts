@@ -12,6 +12,7 @@ type SeedProduct = {
   listingId: string;
   priceCents: number;
   status: "active" | "ended";
+  demonstrarPreco?: boolean;
 };
 
 const categories = [
@@ -20,6 +21,14 @@ const categories = [
   { name: "Armazenamento", slug: "armazenamento", sortOrder: 3 },
   { name: "Notebooks", slug: "notebooks", sortOrder: 4 },
   { name: "Perifericos", slug: "perifericos", sortOrder: 5 },
+  { name: "CPU", slug: "cpu", sortOrder: 6 },
+  { name: "Placa-mae", slug: "placa-mae", sortOrder: 7 },
+  { name: "Memoria", slug: "memoria", sortOrder: 8 },
+  { name: "Placa de video", slug: "placa-de-video", sortOrder: 9 },
+  { name: "SSD", slug: "ssd", sortOrder: 10 },
+  { name: "Fonte", slug: "fonte", sortOrder: 11 },
+  { name: "Gabinete", slug: "gabinete", sortOrder: 12 },
+  { name: "Cooler", slug: "cooler", sortOrder: 13 },
 ];
 
 const stores = [
@@ -38,7 +47,29 @@ const stores = [
     identifier: "magalu",
     allowedHosts: ["magazineluiza.com.br", "magazinevoce.com.br"],
   },
+  {
+    // Loja dedicada às peças de montagem. Usa condição "pix" (à vista) para que
+    // o preço de demonstração seja projetado e somado no total da montagem.
+    name: "Loja Demo Montagem",
+    identifier: "demo-montagem",
+    allowedHosts: ["example.com"],
+    condicao: "pix",
+  },
 ];
+
+const demoCondicao = "demo-pix";
+function politicaPara(condicao: string) {
+  return { fonteReferencia: "seed-demo", fontes: [{ fonteRef: "seed-demo", referencia: "https://example.com/demo",
+    cobertura: "Amostras fictícias de demonstração", condicao, permiteArmazenar: true, permiteExibir: true,
+    frequenciaHoras: 72, prazoHoras: 96 }] };
+}
+function diasObservacao(slug: string): number[] {
+  return slug === "headset-usb" ? [120, 116, 112] : slug === "mouse-sem-fio" ? [61, 46, 1] :
+    slug === "ssd-nvme-1tb" ? [25, 21, 16] : [10, 5, 1];
+}
+function dataObservacao(agora: Date, dia: number) {
+  return new Date(Date.UTC(agora.getUTCFullYear(), agora.getUTCMonth(), agora.getUTCDate() - dia, 12));
+}
 
 const products: SeedProduct[] = [
   {
@@ -161,6 +192,110 @@ const products: SeedProduct[] = [
     priceCents: 24900,
     status: "active",
   },
+  {
+    slug: "cpu-demo-ryzen-5",
+    title: "CPU Ryzen 5 (demonstração)",
+    category: "cpu",
+    recommendation:
+      "Processador de seis núcleos para produtividade e jogos casuais.",
+    variants: ["AM4"],
+    store: "demo-montagem",
+    listingId: "DEMO-CPU-1",
+    priceCents: 109990,
+    status: "active",
+    demonstrarPreco: true,
+  },
+  {
+    slug: "placa-mae-demo-b550",
+    title: "Placa-mãe B550 (demonstração)",
+    category: "placa-mae",
+    recommendation:
+      "Chipset B550 com suporte a PCIe 4.0 para builds de custo médio.",
+    variants: ["ATX"],
+    store: "demo-montagem",
+    listingId: "DEMO-MB-1",
+    priceCents: 79990,
+    status: "active",
+    demonstrarPreco: true,
+  },
+  {
+    slug: "memoria-demo-16gb",
+    title: "Memória 16 GB DDR4 (demonstração)",
+    category: "memoria",
+    recommendation:
+      "Kit de 16 GB para multitarefa confortável no dia a dia.",
+    variants: ["2x8 GB"],
+    store: "demo-montagem",
+    listingId: "DEMO-RAM-1",
+    priceCents: 27990,
+    status: "active",
+    demonstrarPreco: true,
+  },
+  {
+    slug: "placa-de-video-demo-rtx",
+    title: "Placa de vídeo RTX (demonstração)",
+    category: "placa-de-video",
+    recommendation:
+      "GPU de entrada para jogos em 1080p e aceleração de edição.",
+    variants: ["8 GB"],
+    store: "demo-montagem",
+    listingId: "DEMO-GPU-1",
+    priceCents: 189990,
+    status: "active",
+    demonstrarPreco: true,
+  },
+  {
+    slug: "ssd-demo-nvme-1tb",
+    title: "SSD NVMe 1 TB (demonstração)",
+    category: "ssd",
+    recommendation:
+      "Armazenamento rápido para o sistema, jogos e projetos.",
+    variants: ["1 TB"],
+    store: "demo-montagem",
+    listingId: "DEMO-SSD-1",
+    priceCents: 39990,
+    status: "active",
+    demonstrarPreco: true,
+  },
+  {
+    slug: "fonte-demo-650w",
+    title: "Fonte 650W 80 Plus (demonstração)",
+    category: "fonte",
+    recommendation:
+      "Fonte confiável para builds com GPU de entrada e margem de folga.",
+    variants: ["650W"],
+    store: "demo-montagem",
+    listingId: "DEMO-PSU-1",
+    priceCents: 34990,
+    status: "active",
+    demonstrarPreco: true,
+  },
+  {
+    slug: "gabinete-demo-mid-tower",
+    title: "Gabinete mid-tower (demonstração)",
+    category: "gabinete",
+    recommendation:
+      "Gabinete com bom fluxo de ar e espaço para cabos.",
+    variants: ["Mid-tower"],
+    store: "demo-montagem",
+    listingId: "DEMO-CASE-1",
+    priceCents: 29990,
+    status: "active",
+    demonstrarPreco: true,
+  },
+  {
+    slug: "cooler-demo-air",
+    title: "Cooler a ar (demonstração)",
+    category: "cooler",
+    recommendation:
+      "Dissipador a ar silencioso para CPUs de até 150W.",
+    variants: ["120mm"],
+    store: "demo-montagem",
+    listingId: "DEMO-COOLER-1",
+    priceCents: 17990,
+    status: "active",
+    demonstrarPreco: true,
+  },
 ];
 
 const licencaImagemDemo = "Arquivo próprio (Achados do Buteco) — ilustração de demonstração; uso livre neste projeto.";
@@ -217,9 +352,6 @@ async function popularDemo(db: Transacao, agora: Date) {
   await db.execute(sql`select pg_advisory_xact_lock(621833)`);
   const publishedAt = new Date("2026-01-01T12:00:00.000Z");
   const encerradaEm = new Date(Date.UTC(agora.getUTCFullYear(), agora.getUTCMonth(), agora.getUTCDate()));
-  const politica = { fonteReferencia: "seed-demo", fontes: [{ fonteRef: "seed-demo", referencia: "https://example.com/demo",
-    cobertura: "Amostras fictícias de demonstração", condicao: "demo-pix", permiteArmazenar: true, permiteExibir: true,
-    frequenciaHoras: 72, prazoHoras: 96 }] };
 
   await db
     .insert(schema.categories)
@@ -238,14 +370,14 @@ async function popularDemo(db: Transacao, agora: Date) {
         identifier: store.identifier,
         isActive: true,
         urlRules: { allowedHosts: ["example.com", ...store.allowedHosts] },
-        pricePolicy: politica,
+        pricePolicy: politicaPara(store.condicao ?? demoCondicao),
       })),
     )
     .onConflictDoNothing({ target: schema.stores.identifier });
 
   const storeRows = await db.select().from(schema.stores);
   // Backfill apenas lojas de uma carga legada identificada pelo destino fictício.
-  await db.update(schema.stores).set({ pricePolicy: politica, urlRules: sql`jsonb_set(${schema.stores.urlRules}, '{allowedHosts}', (${schema.stores.urlRules}->'allowedHosts') || '["example.com"]'::jsonb)` })
+  await db.update(schema.stores).set({ pricePolicy: politicaPara(demoCondicao), urlRules: sql`jsonb_set(${schema.stores.urlRules}, '{allowedHosts}', (${schema.stores.urlRules}->'allowedHosts') || '["example.com"]'::jsonb)` })
     .where(sql`${schema.stores.pricePolicy} = '{}'::jsonb and exists (select 1 from offers o where o.store_id = ${schema.stores.id} and o.affiliate_url like 'https://example.com/afiliado/%' and o.seller = 'Loja de demonstracao')`);
   const storeIdByIdentifier = new Map(
     storeRows.map((row) => [row.identifier, row.id]),
@@ -322,6 +454,7 @@ async function popularDemo(db: Transacao, agora: Date) {
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/^-|-$/g, "");
       const affiliateUrl = `https://example.com/afiliado/${product.slug}-${variantSlug}-${product.store}`;
+      const lastCheckedAt = product.demonstrarPreco ? dataObservacao(agora, 1) : null;
 
       await db
         .insert(schema.offers)
@@ -334,6 +467,8 @@ async function popularDemo(db: Transacao, agora: Date) {
           affiliateUrl,
           affiliateLabel: "Link fictício de afiliado (demonstração)",
           status: product.status,
+          availability: product.demonstrarPreco ? "in_stock" : "unknown",
+          lastCheckedAt,
           publishedAt,
           endedAt: product.status === "ended" ? encerradaEm : null,
         })
@@ -388,10 +523,11 @@ async function popularDemo(db: Transacao, agora: Date) {
       }
 
       const amountSteps = [100, 97, 102];
-      const dias = product.slug === "headset-usb" ? [120, 116, 112] : product.slug === "mouse-sem-fio" ? [61, 46, 1] :
-        product.slug === "ssd-nvme-1tb" ? [25, 21, 16] : [10, 5, 1];
+      const dias = diasObservacao(product.slug);
+      const condicao = stores.find((loja) => loja.identifier === product.store)?.condicao ?? demoCondicao;
+      const availability = product.demonstrarPreco ? "in_stock" : "unknown";
       for (const [index, dia] of dias.entries()) {
-        const observedAt = new Date(Date.UTC(agora.getUTCFullYear(), agora.getUTCMonth(), agora.getUTCDate() - dia, 12));
+        const observedAt = dataObservacao(agora, dia);
         await db
           .insert(schema.priceObservations)
           .values({
@@ -402,7 +538,8 @@ async function popularDemo(db: Transacao, agora: Date) {
             observedAt,
             sourceReference: "seed-demo",
             sourceRecordId: `demo-${index + 1}`,
-            conditions: "demo-pix",
+            conditions: condicao,
+            availability,
           })
           .onConflictDoUpdate({
             target: [
@@ -410,7 +547,7 @@ async function popularDemo(db: Transacao, agora: Date) {
               schema.priceObservations.sourceReference,
               schema.priceObservations.sourceRecordId,
             ],
-            set: { observedAt, conditions: "demo-pix" },
+            set: { observedAt, conditions: condicao, availability },
           });
       }
     }

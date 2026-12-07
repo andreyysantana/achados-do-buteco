@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, exists, sql } from "drizzle-orm";
 import type { Banco } from "../../db";
 import { categories, products, productVariants } from "../../db/schema";
 import { normalizarBusca, relevancia } from "../busca/sql";
@@ -21,6 +21,8 @@ export async function buscarProdutos(banco: Banco, q: string) {
 export async function buscarCategorias(banco: Banco, q: string) {
   const rank = relevancia(categories.name, q);
   const rows = await banco.select({ id: categories.id, titulo: categories.name, slug: categories.slug }).from(categories)
-    .where(sql`${rank} < 3`).orderBy(rank, normalizarBusca(categories.name), categories.id).limit(5);
+    .where(and(sql`${rank} < 3`, exists(
+      banco.select({ one: sql`1` }).from(products).where(and(eq(products.categoryId, categories.id), eq(products.status, "published"))),
+    ))).orderBy(rank, normalizarBusca(categories.name), categories.id).limit(5);
   return rows.map((r) => ({ ...r, url: `/produtos?categoria=${encodeURIComponent(r.slug)}` }));
 }

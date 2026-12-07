@@ -13,6 +13,7 @@ import { iniciais } from "@/lib/formato";
 
 const links = [
   { href: "/produtos", rotulo: "Produtos" },
+  { href: "/montagem", rotulo: "Montagem" },
   { href: "/guias", rotulo: "Guias" },
 ];
 
