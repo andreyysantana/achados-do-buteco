@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { Icone } from "./icones";
 import { Selo } from "./ui";
 import { data, dataCurta, dataHora, moeda, rotuloCondicao } from "@/lib/formato";
@@ -124,20 +126,20 @@ export function HistoricoPreco({
           </p>
         </div>
         <div className="seg" role="group" aria-label="Período do histórico">
-          <a
+          <Link
             href={links[30]}
             className="seg-item"
             aria-current={historico.periodo === 30 ? "true" : undefined}
           >
             30 dias
-          </a>
-          <a
+          </Link>
+          <Link
             href={links[90]}
             className="seg-item"
             aria-current={historico.periodo === 90 ? "true" : undefined}
           >
             90 dias
-          </a>
+          </Link>
         </div>
       </div>
 

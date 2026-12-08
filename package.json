@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Catalogo publico de recomendacoes de compra do Buteco dos Devs",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "engines": {
     "node": ">=22.0.0 <25.0.0",
     "pnpm": "10.15.1"

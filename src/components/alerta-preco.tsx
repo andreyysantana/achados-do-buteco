@@ -5,7 +5,7 @@ import { useEffect, useState, useTransition } from "react";
 import { Dialogo } from "./dialogo";
 import { Icone } from "./icones";
 import { Selo } from "./ui";
-import { dataHora, moeda } from "@/lib/formato";
+import { dataHora, moeda, centavosDeTexto, textoDeCentavos } from "@/lib/formato";
 import type { AlertaPreco as AlertaPrecoDados } from "@/modules/membros";
 import {
   cancelarAlertaPreco,
@@ -14,17 +14,6 @@ import {
   listarAlertasPreco,
   marcarAlertaPrecoLido,
 } from "@/modules/membros/actions";
-
-function centavosDe(texto: string): number | null {
-  const limpo = texto.replace(/[^\d,.-]/g, "").replace(/\./g, "").replace(",", ".");
-  const valor = Number(limpo);
-  if (!Number.isFinite(valor) || valor <= 0) return null;
-  return Math.round(valor * 100);
-}
-
-function textoDeCentavos(centavos: number): string {
-  return (centavos / 100).toFixed(2).replace(".", ",");
-}
 
 function mensagemErro(status: number): string {
   if (status === 401) return "Entre com Discord para usar alertas de preço.";
@@ -79,7 +68,7 @@ export function AlertaPreco({ varianteId }: { varianteId: string }) {
 
   function criar(evento: React.FormEvent<HTMLFormElement>) {
     evento.preventDefault();
-    const alvoCentavos = centavosDe(alvo);
+    const alvoCentavos = centavosDeTexto(alvo);
     if (!alvoCentavos) {
       setErro("Informe um alvo válido, maior que zero.");
       return;
@@ -98,7 +87,7 @@ export function AlertaPreco({ varianteId }: { varianteId: string }) {
   function editar(evento: React.FormEvent<HTMLFormElement>) {
     evento.preventDefault();
     if (!alerta) return;
-    const alvoCentavos = centavosDe(alvo);
+    const alvoCentavos = centavosDeTexto(alvo);
     if (!alvoCentavos) {
       setErro("Informe um alvo válido, maior que zero.");
       return;

@@ -324,8 +324,13 @@ export function RegistrarPreco({
             />
           </div>
           <div className="field">
-            <label>Condição</label>
-            <input className="input" value={condicao} readOnly />
+            <label htmlFor="preco-condicao">Condição</label>
+            <input
+              id="preco-condicao"
+              className="input"
+              value={condicao}
+              readOnly
+            />
           </div>
         </div>
         <button

@@ -28,6 +28,7 @@ jobs:
           --health-retries 10
     env:
       DATABASE_URL: postgres://achados:achados@localhost:5432/achados
+      IMPORTACAO_TEST_DATABASE_URL: postgres://achados:achados@localhost:5432/achados
       BETTER_AUTH_SECRET: ci-secret-com-no-minimo-32-caracteres
       BETTER_AUTH_URL: http://localhost:4173
       APP_URL: http://localhost:4173
@@ -62,7 +63,19 @@ jobs:
       - name: Test
         env:
           DEMO_SEED_ENABLED: "true"
-        run: pnpm test
+        run: |
+          pnpm test --no-file-parallelism \
+            tests/catalogo.vitrine.integration.test.ts \
+            tests/importacao.comando.integration.test.ts \
+            tests/moderacao.editorial.integration.test.ts \
+            tests/precos.coleta.integration.test.ts \
+            tests/seguranca.fase5.integration.test.ts
+          pnpm test --no-file-parallelism \
+            --exclude tests/catalogo.vitrine.integration.test.ts \
+            --exclude tests/importacao.comando.integration.test.ts \
+            --exclude tests/moderacao.editorial.integration.test.ts \
+            --exclude tests/precos.coleta.integration.test.ts \
+            --exclude tests/seguranca.fase5.integration.test.ts
 
       - name: Build
         run: pnpm build

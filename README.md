@@ -1,11 +1,44 @@
 # Achados do Buteco
 
-Catalogo publico de recomendacoes de compra do Buteco dos Devs. Esta fase entrega a
-fundacao reproduzivel: aplicacao Next.js (App Router, React, TypeScript), PostgreSQL
-com Drizzle, migracoes versionadas, dados de demonstracao, Compose, verificacao de
-saude e integracao continua.
+[![License: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-2ea44f.svg)](LICENSE)
+[![Next.js 15](https://img.shields.io/badge/Next.js-15-black.svg)](https://nextjs.org)
+[![Node 22](https://img.shields.io/badge/node-22-339933.svg)](.nvmrc)
+[![pnpm 10](https://img.shields.io/badge/pnpm-10.15.1-f69220.svg)](package.json)
+[![CI](https://github.com/andreyysantana/achados-do-buteco/actions/workflows/ci.yml/badge.svg)](https://github.com/andreyysantana/achados-do-buteco/actions/workflows/ci.yml)
 
-Os contratos e as decisões de arquitetura estão em `docs/`.
+Catálogo público de recomendações de compra do Buteco dos Devs. Aplicação Next.js
+(App Router, React, TypeScript), PostgreSQL com Drizzle, migrações versionadas,
+dados de demonstração, Compose (app + worker de preços + banco), verificação de
+saúde e integração contínua.
+
+**Comece pelo [`docs/INDICE.md`](docs/INDICE.md)**: visão do produto, stack, como
+rodar, mapa de toda a documentação e status das features. Os contratos e as
+decisões normativas estão em `docs/` ([Contratos](docs/CONTRATOS.md),
+[Arquitetura](docs/ARQUITETURA.md)). Quer contribuir? Veja
+[`CONTRIBUTING.md`](CONTRIBUTING.md).
+
+## Telas
+
+| Home (claro) | Montagem de PC |
+| --- | --- |
+| ![Home](docs/assets/screenshots/home-light.png) | ![Montagem](docs/assets/screenshots/montagem-light.png) |
+
+| Produto | Catálogo (escuro) |
+| --- | --- |
+| ![Produto](docs/assets/screenshots/produto-dark.png) | ![Produtos](docs/assets/screenshots/produtos-dark.png) |
+
+## Roteiro rápido
+
+
+```bash
+cp .env.example .env                 # preencha POSTGRES_PASSWORD
+docker compose up --build            # db -> migrate -> app (+ worker)
+docker compose run --rm -e NODE_ENV=development -e DEMO_SEED_ENABLED=true migrate pnpm db:seed
+```
+
+Abra <http://localhost:4173> (ou `APP_PORT`). O catálogo é público e funciona sem
+Discord; a saúde fica em `/api/saude`. Sem Docker, use PostgreSQL local e
+`pnpm dev` (veja abaixo).
 
 ## Requisitos
 
@@ -114,10 +147,10 @@ pnpm db:migrate    # aplica as migracoes de drizzle/
 DEMO_SEED_ENABLED=true pnpm db:seed  # somente em banco local, fora de produção
 ```
 
-Todo o modelo de dados do documento de estrutura esta em `src/db/schema.ts`
-(categorias, produtos, variantes, lojas, ofertas, observacoes de preco, guias,
-relacoes guia-produto, favoritos, sugestoes, avisos, eventos de moderacao, contagem
-de cliques) alem das tabelas do Better Auth.
+Todo o modelo de dados está em `src/db/schema.ts` (categorias, produtos, variantes,
+lojas, ofertas, observações de preço, guias, relações guia-produto, favoritos,
+sugestões, avisos, eventos de moderação, contagem de cliques, `import_jobs`,
+`price_alerts`, `ia_guard` e `ml_credenciais`) além das tabelas do Better Auth.
 
 ## Importar por URL (assistido por IA)
 
@@ -173,6 +206,33 @@ Habilite só fontes autorizadas a coletar, armazenar e exibir. Em `stores.price_
 
 Para JSON-LD do piloto, a condição à vista é comprovada por `priceSpecification` com `name` `Pix`, `Boleto`, `Cash`, `CashPayment` ou `À vista`, moeda `BRL` e preço igual ao do `Offer`. Parcelas exigem outro item na lista com `name` `Parcela <condição>`, `numberOfInstallments`, `price` por parcela e `priceCurrency: "BRL"`; só o maior plano inequívoco é usado. Sem evidência, parcelas ficam nulas.
 
+## Montagem de PC
+
+A página pública `/montagem` ("Monte seu PC") funciona como um carrinho de build:
+o usuário escolhe uma peça por slot (CPU, placa-mãe, memória, placa de vídeo, SSD,
+fonte, gabinete e, opcionalmente, cooler) entre os produtos publicados de cada
+categoria, vê o melhor preço conferido de cada uma e o total somado na hora. A
+seleção fica na URL (`/montagem?cpu=…&ssd=…`), pronta para compartilhar, e IDs
+inválidos são ignorados. É somente leitura, não exige login e não cria tabelas:
+reusa os cards do catálogo e o fluxo de saída `/api/ofertas/{id}/saida`. O `seed`
+cria categorias e peças de demonstração; sem produtos, os slots aparecem vazios e
+nada quebra. Detalhes em [`docs/MONTAGEM-PC.md`](docs/MONTAGEM-PC.md).
+
+## Mercado Livre (opcional)
+
+A integração com o Mercado Livre fica atrás de `ML_ENABLED`. Com ela ligada, o
+formulário de oferta no `/admin` tem um campo para colar o link do ML e pré-preencher
+id do anúncio e URL de afiliado (o afiliado é sempre informado manualmente; a
+integração não gera link). O backend tem três camadas: API oficial/OAuth, página
+pública (JSON-LD/OG) e entrada manual. Hoje, para esta conta, as camadas de API e de
+página estão bloqueadas pelo próprio Mercado Livre (falta liberação do OpenPlatform e
+o servidor recebe anti-bot); a camada manual funciona. Rotas: `GET
+/admin/mercadolivre/conectar`, `GET /api/mercadolivre/callback`, `POST
+/api/mercadolivre/lookup` e `POST /admin/mercadolivre/desconectar`. Variáveis:
+`ML_CLIENT_ID`, `ML_CLIENT_SECRET`, `ML_REDIRECT_URI`, `ML_TOKEN_KEY` (≥32 chars),
+`ML_SITE_ID`, `ML_CACHE_TTL_S`. Passo a passo e bloqueio em
+[`docs/MERCADOLIVRE-INTEGRACAO.md`](docs/MERCADOLIVRE-INTEGRACAO.md).
+
 ## Testes e verificacoes
 
 ```bash
@@ -222,11 +282,12 @@ com incremento e expiração atômicos, ou aplique a limitação no ingresso.
 ```
 src/
   app/          rotas do App Router (publico, minha-area, admin, api)
-  modules/      catalogo, guias, ofertas, precos, identidade, membros, moderacao
-  db/           cliente Drizzle e schema
-  components/   componentes compartilhados
+  modules/      catalogo, busca, guias, ofertas, precos, identidade, membros,
+                moderacao, importacao, ia, montagem, mercadolivre, seguranca
+  db/           cliente Drizzle, schema e seed de demonstração
+  components/   componentes compartilhados (inclui montagem/)
   styles/       CSS global e tokens iniciais
-scripts/        seed-demo.ts
+scripts/        seed-demo.ts, coletar-precos.ts
 drizzle/        migracoes versionadas
 tests/          testes automatizados
 ```
@@ -236,10 +297,12 @@ tests/          testes automatizados
 Veja `.env.example`. Principais chaves: `DATABASE_URL`, `APP_URL`, `BETTER_AUTH_URL`,
 `BETTER_AUTH_SECRET`, credenciais do Discord, `DISCORD_GUILD_ID`,
 `DISCORD_MANAGER_ROLE_IDS`/`DISCORD_ADMIN_ROLE_IDS`, `DEMO_SEED_ENABLED`,
-importação por IA (`IMPORTACAO_IA_ENABLED`, `IA_PROVEDOR`, `IA_BASE_URL`,
-`IA_API_KEY`, `IA_MODELO`, `IMPORTACAO_PERFIS_JSON`), worker de preços
-(`PRECOS_INTERVALO_MINUTOS`, `PRECOS_CONCORRENCIA`) e as configurações do
-PostgreSQL/Compose. Coleta por loja, cupom e alertas são configurados no banco/UI,
-não por variáveis de ambiente. O app e o banco sao publicados apenas em
-loopback (`127.0.0.1`) por padrao; o banco nao abre porta sem o override
-`compose.host-db.yaml`.
+`RATE_LIMIT_TRUST_PROXY`/`BUSCA_EXIGIR_PROXY`, importação por IA
+(`IMPORTACAO_IA_ENABLED`, `IA_PROVEDOR`, `IA_BASE_URL`, `IA_API_KEY`, `IA_MODELO`,
+`IA_MAX_REQ_*`, `IA_MAX_UNIDADES_HORA`, `IMPORTACAO_PERFIS_JSON`), Mercado Livre
+(`ML_ENABLED`, `ML_CLIENT_ID`, `ML_CLIENT_SECRET`, `ML_REDIRECT_URI`, `ML_TOKEN_KEY`,
+`ML_SITE_ID`, `ML_CACHE_TTL_S`), worker de preços (`PRECOS_INTERVALO_MINUTOS`,
+`PRECOS_CONCORRENCIA`) e as configurações do PostgreSQL/Compose. Coleta por loja,
+cupom e alertas são configurados no banco/UI, não por variáveis de ambiente. O app
+e o banco sao publicados apenas em loopback (`127.0.0.1`) por padrao; o banco nao
+abre porta sem o override `compose.host-db.yaml`.

@@ -516,8 +516,6 @@ export default async function ProdutoPage({
             )}
           </div>
 
-          {historico ? null : null}
-
           {estadoMembro === "membro" && usuarioMembro ? (
             <div className="pilha" style={{ gap: "var(--space-8)" }}>
               <div className="linha">

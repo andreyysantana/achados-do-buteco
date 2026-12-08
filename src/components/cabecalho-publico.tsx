@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { AlternarTema } from "./alternar-tema";
 import { BuscaGlobal } from "./busca-global";
@@ -30,6 +30,10 @@ function AvatarUsuario({
   const estilo = { width: tamanho, height: tamanho, fontSize: Math.round(tamanho * 0.45) };
   if (imagem && !falhou) {
     return (
+      // Avatar do Discord: host/CDN varia e a URL exige referrerPolicy
+      // "no-referrer" com fallback local (iniciais) em caso de erro — algo que
+      // next/image não cobre sem remotePatterns frágeis. Mantemos <img> nativo.
+      // eslint-disable-next-line @next/next/no-img-element
       <img
         className="avatar avatar-imagem"
         src={imagem}
@@ -62,11 +66,19 @@ export function CabecalhoPublico({
 }) {
   const caminho = usePathname();
   const [menuAberto, setMenuAberto] = useState(false);
-  const botaoRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     setMenuAberto(false);
   }, [caminho]);
+
+  useEffect(() => {
+    if (!menuAberto) return;
+    function fechar(evento: KeyboardEvent) {
+      if (evento.key === "Escape") setMenuAberto(false);
+    }
+    window.addEventListener("keydown", fechar);
+    return () => window.removeEventListener("keydown", fechar);
+  }, [menuAberto]);
 
   const ativo = (href: string) =>
     caminho === href || caminho.startsWith(`${href}/`) ? "page" : undefined;
@@ -130,7 +142,6 @@ export function CabecalhoPublico({
           )}
 
           <button
-            ref={botaoRef}
             type="button"
             className="btn btn-icone menu-botao"
             aria-label={menuAberto ? "Fechar menu" : "Abrir menu"}

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Icone } from "./icones";
 import type { ItemBusca, ResultadoBusca } from "@/modules/busca/contrato";
@@ -41,6 +41,7 @@ function Grupo({
 export function BuscaGlobal() {
   const router = useRouter();
   const caminho = usePathname();
+  const gatilhoRef = useRef<HTMLButtonElement>(null);
   const [aberto, setAberto] = useState(false);
   const [termo, setTermo] = useState("");
   const [resultado, setResultado] = useState<ResultadoBusca>(vazio);
@@ -54,7 +55,10 @@ export function BuscaGlobal() {
   useEffect(() => {
     if (!aberto) return;
     function fechar(evento: KeyboardEvent) {
-      if (evento.key === "Escape") setAberto(false);
+      if (evento.key === "Escape") {
+        setAberto(false);
+        gatilhoRef.current?.focus();
+      }
     }
     window.addEventListener("keydown", fechar);
     return () => window.removeEventListener("keydown", fechar);
@@ -104,12 +108,12 @@ export function BuscaGlobal() {
   }
 
   const total = resultado.produtos.length + resultado.categorias.length + resultado.guias.length;
-  const temResultados =
-    resultado.produtos.length + resultado.categorias.length + resultado.guias.length > 0;
+  const temResultados = total > 0;
 
   return (
     <div className="busca-global">
       <button
+        ref={gatilhoRef}
         type="button"
         className="btn btn-icone"
         aria-label={aberto ? "Fechar busca" : "Buscar no catálogo"}

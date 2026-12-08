@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../src/db", () => ({ db: {}, schema: {} }));
+vi.mock("../src/db", () => ({ db: { transaction: (fn: (tx: unknown) => unknown) => fn({}) }, schema: {} }));
 vi.mock("../src/modules/catalogo", () => ({ listarCardsPorCategorias: vi.fn() }));
 
 const { listarCardsPorCategorias } = await import("../src/modules/catalogo");
@@ -101,9 +101,20 @@ describe("montarMontagem", () => {
     expect(resultado.selecionados["placa-mae"]).toBeUndefined();
     expect(resultado.selecionados.memoria).toBeUndefined();
     expect(resultado.faltando).toEqual(
-      SLOTS.filter((s) => s.chave !== "cpu").map((s) => s.chave),
+      SLOTS.filter((s) => s.obrigatorio && s.chave !== "cpu").map((s) => s.chave),
     );
+    expect(resultado.faltando).not.toContain("cooler");
     expect(resultado.totalCentavos).toBe(100000);
+  });
+
+  it("não lista slots opcionais (cooler) como faltando", async () => {
+    const obrigatorios = SLOTS.filter((s) => s.obrigatorio);
+    const resultado = await montarMontagem(
+      Object.fromEntries(obrigatorios.map((s) => [s.chave, cards.find((c) => c.categoria.slug === s.categoriaSlug)!.id])),
+    );
+
+    expect(resultado.faltando).toEqual([]);
+    expect(resultado.selecionados.cooler).toBeUndefined();
   });
 
   it("omite slots sem categoria publicada e não soma ofertas sem preço", async () => {
@@ -120,6 +131,7 @@ describe("montarMontagem", () => {
     expect(resultado.faltando).not.toContain("cpu");
     expect(resultado.faltando).toContain("placa-mae");
     expect(resultado.faltando).not.toContain("ssd");
+    expect(resultado.faltando).not.toContain("cooler");
   });
 });
 

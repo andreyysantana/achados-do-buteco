@@ -14,14 +14,16 @@
 | Módulo | Escreve ou decide | Interface com os demais |
 |---|---|---|
 | `catalogo` | Categorias, produto, variante, imagem autorizada e publicação | Resolve slugs estáveis e variantes; compõe filtros com ofertas visíveis. |
+| `busca` | Agrega resultados de produtos, categorias e guias | Só leitura; delega a `catalogo` e `guias` e serve `/api/busca`. |
+| `montagem` | Monta o build público a partir de cards de várias categorias | Somente leitura; reusa `catalogo` (`listarCardsPorCategorias`) e `precos/vitrine`. |
 | `guias` | Editorial, destaque e ordem dos produtos indicados | Referencia produtos por ID; só projeta os publicados. |
 | `ofertas` | Loja, anúncio, vendedor, base de comparação, destino e ciclo de vida | Fornece oferta visível e valida destino de compra; não calcula preços. |
 | `precos` | Observações manuais e regras por fonte | Consome a identidade imutável da oferta; devolve série e resumo do mesmo recorte. |
 | `identidade` | Better Auth com adaptador Drizzle, OAuth Discord, sessão, vínculo e cargos | Oferece guardas de membro/moderador; usa ID local estável, nunca nome de exibição. Independe do bot. |
-| `membros` | Favoritos, sugestões e avisos próprios | Recebe o autor da sessão; entrega itens pendentes à revisão. |
+| `membros` | Favoritos, sugestões, avisos e alertas de preço próprios | Recebe o autor da sessão; entrega itens pendentes à revisão; dispara alertas pelo worker de preços. |
 | `moderacao` | Orquestra publicação, decisões de fila e trilha de alterações | Chama os comandos dos domínios com a mesma transação; não duplica validação de destino ou preço. |
-| `medicao` | Contadores diários opcionais | Responsabilidade interna de `ofertas`; recebe apenas oferta e dia. Cliques não representam vendas nem comissão recebida. |
-| `operacao` | Configuração validada, saúde, migrações, seed, backup/restauração | Não participa da autorização de usuários nem publica dados de demonstração em produção. |
+| `importacao` | Orquestra a importação por URL (rascunho) com extração + IA e retenção | Usa `ia` (orçamento/disjuntor) e `catalogo`/`ofertas` para gravar; nunca publica sozinho. |
+| `mercadolivre` | Integração opcional com o Mercado Livre (OAuth, catálogo, página pública) | Devolve dados para o formulário; não gera link de afiliado. `medicao` é interna a `ofertas` (contadores de clique); `operacao` vive em `scripts/` e `/api/saude`, sem módulo próprio. |
 
 O servidor consulta a participação e os cargos na guilda configurada com a credencial OAuth da conta. O prazo da confirmação limita o tempo de acesso após perda de vínculo. Se precisar renovar e o Discord falhar, negar a operação temporariamente, sem destruir favoritos nem bloquear o catálogo. A loja é responsável pelo checkout. A fonte de preços é independente do programa de afiliados: cadastrar o link não concede permissão para guardar ou exibir preços.
 

@@ -73,8 +73,17 @@ export function iniciais(nome: string): string {
   return `${primeira}${ultima}`.toUpperCase();
 }
 
-export function tituloCurto(texto: string, max = 60): string {
-  return texto.length > max ? `${texto.slice(0, max - 1)}…` : texto;
+// Converte texto digitado em reais ("1.234,56") para centavos inteiros.
+export function centavosDeTexto(texto: string): number | null {
+  const limpo = texto.replace(/[^\d,.-]/g, "").replace(/\./g, "").replace(",", ".");
+  const valor = Number(limpo);
+  if (!Number.isFinite(valor) || valor <= 0) return null;
+  return Math.round(valor * 100);
+}
+
+// Formata centavos inteiros para edição em reais ("1234,56").
+export function textoDeCentavos(centavos: number): string {
+  return (centavos / 100).toFixed(2).replace(".", ",");
 }
 
 export function formatarTagExibicao(tag: string): string {

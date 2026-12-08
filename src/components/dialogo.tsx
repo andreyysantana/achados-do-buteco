@@ -40,6 +40,7 @@ export function Dialogo({
         ref={ref}
         className="dialogo"
         aria-labelledby={`${id}-titulo`}
+        aria-describedby={descricao ? `${id}-descricao` : undefined}
         onClick={(evento) => {
           if (evento.target === ref.current) fechar();
         }}
@@ -47,7 +48,11 @@ export function Dialogo({
         <h2 id={`${id}-titulo`} className="dialogo-titulo">
           {titulo}
         </h2>
-        {descricao ? <p className="dialogo-texto">{descricao}</p> : null}
+        {descricao ? (
+          <p id={`${id}-descricao`} className="dialogo-texto">
+            {descricao}
+          </p>
+        ) : null}
         {children}
         <div className="linha mt-16" style={{ justifyContent: "flex-end" }}>
           <button type="button" className="btn btn-fantasma btn-sm" onClick={fechar}>

@@ -54,11 +54,13 @@ export type ProdutoCard = Awaited<ReturnType<typeof montarCards>>[number];
 
 export async function listarCardsPorCategorias(slugs: readonly string[], banco: Banco = db): Promise<ProdutoCard[]> {
   noStore();
-  const alvos = [...new Set(slugs)];
-  if (!alvos.length) return [];
-  const rows = await consultaProduto(banco).where(and(produtosPublicados, inArray(categories.slug, alvos)))
-    .orderBy(ordenacao, products.id);
-  return montarCards(banco, rows);
+  return leitura(async () => {
+    const alvos = [...new Set(slugs)];
+    if (!alvos.length) return [];
+    const rows = await consultaProduto(banco).where(and(produtosPublicados, inArray(categories.slug, alvos)))
+      .orderBy(ordenacao, products.id);
+    return montarCards(banco, rows);
+  });
 }
 
 export async function home() {

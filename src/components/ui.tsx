@@ -44,7 +44,11 @@ export function Botao({
   ...props
 }: BotaoProps) {
   return (
-    <button className={cx(classesBotao(variante, tamanho, bloco), className)} {...props}>
+    <button
+      type="button"
+      className={cx(classesBotao(variante, tamanho, bloco), className)}
+      {...props}
+    >
       {icone ? <Icone nome={icone} /> : null}
       {children}
     </button>
@@ -234,28 +238,6 @@ export function Campo({
           {erro}
         </span>
       ) : null}
-    </div>
-  );
-}
-
-export function Segmentado({
-  itens,
-}: {
-  itens: Array<{ rotulo: string; href: string; atual?: boolean; rotuloAcessivel?: string }>;
-}) {
-  return (
-    <div className="seg" role="group">
-      {itens.map((item) => (
-        <Link
-          key={item.href}
-          href={item.href}
-          className="seg-item"
-          aria-current={item.atual ? "true" : undefined}
-          aria-label={item.rotuloAcessivel}
-        >
-          {item.rotulo}
-        </Link>
-      ))}
     </div>
   );
 }

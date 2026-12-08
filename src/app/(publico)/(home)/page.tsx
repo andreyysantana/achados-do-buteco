@@ -71,7 +71,7 @@ export default async function HomePage() {
           </button>
         </form>
         {categorias.length ? (
-          <div className="chips" aria-label="Categorias">
+          <div className="chips" role="group" aria-label="Categorias">
             {categorias.map((categoria) => (
               <Link
                 key={categoria.id}

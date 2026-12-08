@@ -181,7 +181,7 @@ export function FiltrosProdutos({
       </p>
 
       {ativos.length ? (
-        <div className="chips-aplicados" aria-label="Filtros aplicados">
+        <div className="chips-aplicados" role="group" aria-label="Filtros aplicados">
           {ativos.map((item) => (
             <Link key={item.rotulo} href={item.href} className="chip chip-remover">
               {item.rotulo}
