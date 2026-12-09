@@ -5,6 +5,13 @@ link do assunto que precisa. Os documentos normativos continuam sendo
 [Contratos](CONTRATOS.md) e [Arquitetura](ARQUITETURA.md); este índice só organiza
 o mapa.
 
+> **Aceite (commit `0b88b9c`):** projeto **pronto para colaboração** e
+> documentado. Licença MIT (titular Andrey Santana), repositório público por
+> decisão do Gabriel. Validações: typecheck, lint, 121 testes, build e
+> `pnpm audit --prod` verdes; Docker com `/`, `/produtos`, `/montagem`, `/admin` e
+> `/api/busca` em 200. Veja [CONTRIBUTING.md](../CONTRIBUTING.md) e
+> [SECURITY.md](../SECURITY.md).
+
 ## Visão do produto
 
 Catálogo público de recomendações de compra do **Buteco dos Devs**. Cada
